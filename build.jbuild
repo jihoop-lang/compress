@@ -1,0 +1,27 @@
+program "out/hello"
+
+build {
+    exec "mkdir" "-p" "out"
+    exec "${jihoop}" "build" "-O0" "--offline" "examples/hello.jhp" "-o" "out/hello"
+}
+
+group inflate "DEFLATE block decoding" {
+    matrix "-O0" "-O3"
+    each { native "tests/streams.jhp" "${source}" "${variant}" expect }
+    case blocks "Expand stored, fixed and dynamic blocks and overlapping matches" "blocks"
+    case invalid "Reject reserved, truncated, out-of-history and oversized streams" "invalid"
+}
+
+group wrappers "Checksums and stream boundaries" {
+    matrix "-O0" "-O3"
+    each { native "tests/streams.jhp" "${source}" "${variant}" expect }
+    case zlib "Validate zlib header, payload and Adler-32" "zlib"
+    case gzip "Read concatenated members and reject corrupt CRC and size" "gzip"
+}
+
+group prefix "Shared low-bit-first input and canonical codes" {
+    matrix "-O0" "-O3"
+    each { native "tests/prefix.jhp" "${source}" "${variant}" expect }
+    case fields "Read unaligned fields up to 32 bits and stop at the buffer end" "fields"
+    case codes "Decode canonical symbols and reject impossible code lengths" "codes"
+}

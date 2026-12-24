@@ -1,0 +1,30 @@
+import "../prefix.jhp" { Reader, Tree, build, take, symbol }
+
+pub fn fields() -> i64 {
+    var r = zeroed(Reader)
+    r.data = "\x56\x34\x12\x00\x00"
+    r.size = 5
+    if take(&r, 4) != 6 || take(&r, 32) != 0x12345 || take(&r, 4) != 0 || r.failed { return 1 }
+    if take(&r, 1) != 0 || !r.failed { return 2 }
+    0
+}
+
+pub fn codes() -> i64 {
+    var r = zeroed(Reader)
+    var t = zeroed(Tree)
+    var storage = zeroed([4]u16)
+    var lengths: [4]u8 = [1,2,3,3]
+    if !build(&t, &lengths[0], 4, &storage[0]) { return 1 }
+    // 0, 10, 110, 111, low bits first in each byte.
+    r.data = "\xda\x01"
+    r.size = 2
+    var i = 0
+    while i < 4 { if symbol(&r, &t) != i { return 2 }; i += 1 }
+    lengths[3] = 2
+    if build(&t, &lengths[0], 4, &storage[0]) { return 3 }
+    lengths[3] = 4
+    if build(&t, &lengths[0], 4, &storage[0]) { return 4 }
+    lengths[3] = 16
+    if build(&t, &lengths[0], 4, &storage[0]) { return 5 }
+    0
+}

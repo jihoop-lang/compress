@@ -1,0 +1,10 @@
+import "../mod.jhp" as compress
+import std.io { write_all }
+
+fn main() -> i64 {
+    var buf = zeroed([5]u8)
+    let src = "\xcb\x48\xcd\xc9\xc9\x07\x00"
+    let n = compress.inflate(src, 7, &buf[0], 5)
+    if n != 5 || !write_all(1, &buf[0], n) { return 1 }
+    0
+}

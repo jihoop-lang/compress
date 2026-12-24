@@ -1,0 +1,75 @@
+// Low-bit-first fields and canonical Huffman codes (most significant bit first).
+pub struct Reader {
+    data: *u8, size: i64, pos: i64, bits: i64, count: i64, failed: bool
+}
+
+pub fn take(r: *Reader, n: i64) -> i64 {
+    if n < 0 || n > 32 || r.data == null { r.failed = true; return 0 }
+    while r.count < n {
+        if r.pos >= r.size { r.failed = true; return 0 }
+        r.bits = r.bits | (r.data[r.pos] as i64 << r.count)
+        r.count += 8
+        r.pos += 1
+    }
+    let value = r.bits & ((1 << n) - 1)
+    r.bits = r.bits >> n
+    r.count -= n
+    value
+}
+
+pub struct Tree {
+    count: [16]i64, symbols: *u16, depth: i64
+}
+
+// Supply storage for n symbols, retained for the lifetime of the tree.
+// An incomplete tree is accepted only for an empty or one-bit alphabet.
+// The format determines whether to allow either case.
+pub fn build(t: *Tree, lengths: *u8, n: i64, storage: *u16) -> bool {
+    if n < 1 || n > 65536 || lengths == null || storage == null { return false }
+    t.symbols = storage
+    var i = 0
+    while i <= 15 { t.count[i] = 0; i += 1 }
+    i = 0
+    while i < n {
+        if lengths[i] > 15 { return false }
+        t.count[lengths[i] as i64] += 1
+        i += 1
+    }
+    var start = zeroed([16]i64)
+    var left = 1
+    t.depth = 0
+    i = 1
+    while i <= 15 {
+        left = 2 * left - t.count[i]
+        if left < 0 { return false }
+        if t.count[i] > 0 { t.depth = i }
+        if i > 1 { start[i] = start[i-1] + t.count[i-1] }
+        i += 1
+    }
+    if left != 0 && t.depth > 1 { return false }
+    i = 0
+    while i < n {
+        let width = lengths[i] as i64
+        if width > 0 {
+            t.symbols[start[width]] = i as u16
+            start[width] += 1
+        }
+        i += 1
+    }
+    true
+}
+
+pub fn symbol(r: *Reader, t: *Tree) -> i64 {
+    var code = 0
+    var base = 0
+    var i = 1
+    while i <= t.depth {
+        code = 2 * code + take(r, 1)
+        if r.failed { return -1 }
+        if code < t.count[i] { return t.symbols[base + code] as i64 }
+        code -= t.count[i]
+        base += t.count[i]
+        i += 1
+    }
+    -1
+}

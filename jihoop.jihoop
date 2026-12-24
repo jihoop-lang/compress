@@ -1,0 +1,4 @@
+package "compress" {
+    version "0.1.0"
+    entry "mod.jhp"
+}

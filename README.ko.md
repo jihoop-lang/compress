@@ -1,0 +1,45 @@
+# compress
+
+[English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
+
+시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
+CRC-32와 Adler-32 체크섬도 계산합니다.
+
+## 스트림 풀기
+
+이웃 프로젝트의 `jihoop.jihoop`에 `dep compress path "../compress"`를 추가하세요.
+입력과 출력 버퍼는 겹치지 않아야 합니다.
+
+```jihoop
+import compress
+import std.io { write_all }
+
+fn main() -> i64 {
+    var buf = zeroed([5]u8)
+    let src = "\xcb\x48\xcd\xc9\xc9\x07\x00"
+    let n = compress.inflate(src, 7, &buf[0], 5)
+    if n != 5 || !write_all(1, &buf[0], n) { return 1 }
+    0
+}
+```
+
+`inflate`, `zlib`, `gzip`은 입력 포인터와 바이트 길이, 출력 포인터와 용량을
+순서대로 받습니다. 성공하면 출력 바이트 수를 반환합니다. 형식이나 체크섬이
+잘못됐거나 공간이 부족하면 −1을 반환하므로 일부만 기록된 출력은 버리세요.
+호출자가 메모리 한도를 정합니다. DEFLATE와 zlib은 뒤에 다른 데이터가 없는
+스트림 하나만 받습니다. 사전 지정 딕셔너리는 지원하지 않습니다. gzip은
+이어 붙인 각 멤버를 검증합니다. 현재는 압축 해제만 지원합니다.
+
+읽을 수 있는 바이트 범위에 `compress.crc32(data, size)` 또는
+`compress.adler32(data, size)`를 사용하세요. DEFLATE와 image의 VP8L 디코더는
+[compress.prefix](prefix.jhp)의 비트 입력과 정규 허프먼 테이블을 공유합니다.
+0으로 초기화한 Reader에 data와 size를 지정하고 0~32비트를 읽은 뒤 failed를
+확인하세요. Tree를 쓰는 동안 심벌 버퍼를 유지하고 build의 성공 여부를
+확인하세요. 빈 트리와 1비트 트리는 각 형식의 규칙에 따라 검사해야 합니다.
+
+## 변경 사항 확인
+
+작업 공간 루트에서 `jbuild -C compress test --list`로 목록을 확인하고
+`jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`를 실행하세요.
+image의 의존성을 갱신한 뒤 `jbuild -C image test codecs/png codecs/webp`로
+호출하는 쪽도 확인하세요.

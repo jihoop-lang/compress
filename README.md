@@ -1,0 +1,47 @@
+# compress
+
+[한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
+
+Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
+a system library. The package also supplies CRC-32 and Adler-32 checksums.
+
+## Decode a stream
+
+In a sibling project, add `dep compress path "../compress"` to
+`jihoop.jihoop`. The input and destination buffers must be disjoint.
+
+```jihoop
+import compress
+import std.io { write_all }
+
+fn main() -> i64 {
+    var buf = zeroed([5]u8)
+    let src = "\xcb\x48\xcd\xc9\xc9\x07\x00"
+    let n = compress.inflate(src, 7, &buf[0], 5)
+    if n != 5 || !write_all(1, &buf[0], n) { return 1 }
+    0
+}
+```
+
+`inflate`, `zlib` and `gzip` take a pointer and byte length followed by
+a destination pointer and capacity. They return the decoded length or
+−1 for malformed input, a checksum mismatch or insufficient space.
+Discard partial output on error. The caller chooses the memory limit.
+Raw DEFLATE and zlib accept one complete stream without trailing bytes.
+Preset dictionaries are unsupported. gzip verifies each concatenated
+member. The library currently only decodes.
+
+Use `compress.crc32(data, size)` or `compress.adler32(data, size)` on a
+readable byte range. [compress.prefix](prefix.jhp) shares bit input and
+canonical Huffman tables between DEFLATE and the image package's VP8L
+decoder. Start with a zeroed Reader, set data and size and check failed
+after reading fields of 0–32 bits. Keep the symbol storage alive while
+using a Tree. Check build before reading symbols. Empty and single-bit
+trees require format-specific validation.
+
+## Check a change
+
+From the workspace root, run `jbuild -C compress test --list`, then
+`jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`.
+Check the image consumer with `jbuild -C image test codecs/png codecs/webp`
+after updating its dependency.

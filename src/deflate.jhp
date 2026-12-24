@@ -1,0 +1,104 @@
+// RFC 1951. Bits are consumed least significant first, except that the
+// first bit of a Huffman symbol is the high bit of its canonical code.
+import std.bytes { copy_bytes }
+
+import "../prefix.jhp" { Reader, take, Tree, build, symbol }
+
+fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
+    var lengths = zeroed([320]u8)
+    var i = 0
+    if fixed {
+        while i < 144 { lengths[i] = 8; i += 1 }
+        while i < 256 { lengths[i] = 9; i += 1 }
+        while i < 280 { lengths[i] = 7; i += 1 }
+        while i < 288 { lengths[i] = 8; i += 1 }
+        while i < 320 { lengths[i] = 5; i += 1 }
+        return build(lit, &lengths[0], 288, lit.symbols) && build(dist, &lengths[288], 32, dist.symbols)
+    }
+    let nl = take(r, 5) + 257
+    let nd = take(r, 5) + 1
+    let nc = take(r, 4) + 4
+    if nl > 286 || nd > 30 { return false }
+    var order: [19]u8 = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
+    while i < nc { lengths[order[i] as i64] = take(r, 3) as u8; i += 1 }
+    if !build(lit, &lengths[0], 19, lit.symbols) || lit.depth == 0 ||
+       (lit.depth == 1 && lit.count[1] != 2) { return false }
+    i = 0
+    while i < nl + nd {
+        var value = symbol(r, lit)
+        if value < 0 || r.failed { return false }
+        var run = 1
+        if value == 16 {
+            if i == 0 { return false }
+            value = lengths[i-1] as i64
+            run = 3 + take(r, 2)
+        } else if value >= 17 {
+            run = if value == 17 { 3 + take(r, 3) } else { 11 + take(r, 7) }
+            value = 0
+        }
+        if i + run > nl + nd { return false }
+        while run > 0 { lengths[i] = value as u8; i += 1; run -= 1 }
+    }
+    !r.failed && lengths[256] != 0 && build(lit, &lengths[0], nl, lit.symbols) &&
+        build(dist, &lengths[nl], nd, dist.symbols)
+}
+
+pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64) -> i64 {
+    if data == null || size <= 0 || cap < 0 || (dst == null && cap > 0) { return -1 }
+    var r = zeroed(Reader)
+    r.data = data
+    r.size = size
+    var lit = zeroed(Tree)
+    var dist = zeroed(Tree)
+    var literals = zeroed([288]u16)
+    var distances = zeroed([32]u16)
+    lit.symbols = &literals[0]
+    dist.symbols = &distances[0]
+    var pos = 0
+    var last = false
+    while !last {
+        last = take(&r, 1) != 0
+        let kind = take(&r, 2)
+        if r.failed || kind == 3 { return -1 }
+        if kind == 0 {
+            r.count = 0
+            r.bits = 0
+            let n = take(&r, 16)
+            if take(&r, 16) != 65535 - n || r.failed || n > cap - pos || n > size - r.pos { return -1 }
+            if n > 0 { copy_bytes(dst + pos, data + r.pos, n) }
+            pos += n
+            r.pos += n
+            continue
+        }
+        if !tables(&r, &lit, &dist, kind == 1) { return -1 }
+        while true {
+            let s = symbol(&r, &lit)
+            if s < 0 || s > 285 || r.failed { return -1 }
+            if s == 256 { break }
+            if pos >= cap { return -1 }
+            if s < 256 {
+                dst[pos] = s as u8
+                pos += 1
+                continue
+            }
+            var length = s - 254
+            if s == 285 { length = 258 }
+            else if s >= 265 {
+                let extra = (s - 261) / 4
+                length = 3 + ((4 + ((s - 265) & 3)) << extra) + take(&r, extra)
+            }
+            let d = symbol(&r, &dist)
+            if d < 0 || d > 29 { return -1 }
+            var back = d + 1
+            if d >= 4 {
+                let extra = d / 2 - 1
+                back = 1 + ((2 + (d & 1)) << extra) + take(&r, extra)
+            }
+            if r.failed || length > cap - pos || back > pos || back > window { return -1 }
+            let end = pos + length
+            while pos < end { dst[pos] = dst[pos-back]; pos += 1 }
+        }
+    }
+    *used = r.pos
+    pos
+}

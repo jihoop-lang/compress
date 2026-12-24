@@ -1,0 +1,93 @@
+import "src/deflate.jhp" { expand }
+
+pub fn crc32(data: *u8, size: i64) -> i64 {
+    // Two four-bit steps avoid constructing a full table for every tiny chunk.
+    var table: [16]i64 = [
+        0x0, 0x1db71064, 0x3b6e20c8, 0x26d930ac,
+        0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
+        0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c,
+        0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c
+    ]
+    var value = 0xffffffff
+    var i = 0
+    while i < size {
+        value = value ^ data[i] as i64
+        value = (value >> 4) ^ table[value & 15]
+        value = (value >> 4) ^ table[value & 15]
+        i += 1
+    }
+    value ^ 0xffffffff
+}
+
+pub fn adler32(data: *u8, size: i64) -> i64 {
+    var a = 1
+    var b = 0
+    var i = 0
+    while i < size {
+        let end = if size - i > 5552 { i + 5552 } else { size }
+        while i < end { a += data[i] as i64; b += a; i += 1 }
+        a = a % 65521
+        b = b % 65521
+    }
+    (b << 16) | a
+}
+
+pub fn inflate(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    var used = 0
+    let n = expand(data, size, dst, cap, 32768, &used)
+    if used != size { return -1 }
+    n
+}
+
+pub fn zlib(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    if data == null || size < 8 { return -1 }
+    let cmf = data[0] as i64
+    let flags = data[1] as i64
+    if (cmf & 15) != 8 || cmf > 120 || (flags & 32) != 0 ||
+       (256 * cmf + flags) % 31 != 0 { return -1 }
+    var used = 0
+    let n = expand(data + 2, size - 6, dst, cap, 256 << (cmf >> 4), &used)
+    if n < 0 || used != size - 6 { return -1 }
+    let p = data + size - 4
+    let expected = (p[0] as i64 << 24) | (p[1] as i64 << 16) | (p[2] as i64 << 8) | p[3] as i64
+    if adler32(dst, n) != expected { return -1 }
+    n
+}
+
+fn little(p: *u8) -> i64 { p[0] as i64 | (p[1] as i64 << 8) }
+fn word(p: *u8) -> i64 { little(p) | (little(p + 2) << 16) }
+
+pub fn gzip(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    if data == null || size <= 0 || cap < 0 || (dst == null && cap > 0) { return -1 }
+    var start = 0
+    var total = 0
+    while start < size {
+        let p = data + start
+        let limit = size - start - 8
+        if limit < 12 || p[0] != 31 || p[1] != 139 || p[2] != 8 || p[3] >= 32 { return -1 }
+        let flags = p[3] as i64
+        var at = 10
+        if (flags & 4) != 0 { at += 2 + little(p + at) }
+        var mask = 8
+        while mask <= 16 {
+            if (flags & mask) != 0 {
+                while at < limit && p[at] != 0 { at += 1 }
+                at += 1
+            }
+            mask *= 2
+        }
+        if (flags & 2) != 0 {
+            if at > limit - 2 || (crc32(p, at) & 65535) != little(p + at) { return -1 }
+            at += 2
+        }
+        if at >= limit { return -1 }
+        var used = 0
+        let n = expand(p + at, limit - at, dst + total, cap - total, 32768, &used)
+        if n < 0 { return -1 }
+        let tail = p + at + used
+        if word(tail) != crc32(dst + total, n) || word(tail + 4) != (n & 0xffffffff) { return -1 }
+        start += at + used + 8
+        total += n
+    }
+    total
+}
