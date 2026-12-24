@@ -1,6 +1,6 @@
 # compress 0.1.0
 
-[한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
+[Manual](https://jihoop-lang.github.io/compress/) · [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
 
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.

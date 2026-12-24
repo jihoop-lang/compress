@@ -1,6 +1,6 @@
 # compress 0.1.0
 
-[English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
+[사용 설명서](https://jihoop-lang.github.io/compress/ko/) · [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
 
 시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.

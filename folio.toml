@@ -1,0 +1,4 @@
+title = "compress"
+languages = "en ko"
+output = "out/site"
+playground = "off"
