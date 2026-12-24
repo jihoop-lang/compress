@@ -1,0 +1,17 @@
+# Choose a decoder
+
+Choose the function from the format that produced the bytes. All three accept the same arguments. The wrapper determines what must be checked before returning the output.
+
+| Input | Function | End of input |
+| --- | --- | --- |
+| Raw DEFLATE | `inflate` | One stream and no extra bytes |
+| zlib | `zlib` | One stream with a matching Adler-32 |
+| gzip | `gzip` | One or more complete members, each with CRC-32 and size |
+
+## A PNG example
+
+A PNG carries zlib data across its IDAT chunks. Pass the concatenated IDAT payload, excluding the PNG chunk lengths, tags and CRCs. The result still contains filter bytes. Use [image](https://jihoop-lang.github.io/image/bitmap/) for finished pixels.
+
+## Unsupported input
+
+Preset zlib dictionaries and extra bytes after a raw or zlib stream cause an error. A damaged second gzip member invalidates the whole call. This library only decodes.

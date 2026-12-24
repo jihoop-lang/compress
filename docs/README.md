@@ -1,14 +1,52 @@
 # compress
 
-Decode raw DEFLATE, zlib and gzip data into a buffer whose size you control. Choose the function according to the framing used by the producer.
+Decode DEFLATE, zlib and gzip into a buffer whose size you control.
 
-## Guide
+- [Decode hello](start.md)
+- [Examples](#examples)
 
-- [Decode a seven-byte stream](start.md)
-- [Troubleshooting](troubleshooting.md)
+## Guides
 
-## See also
+- [Choose a decoder](formats.md) ![](@/jihoop/folder.svg) Identify the wrapper and decide how to handle trailing bytes or joined members.
+- [Bound the output](buffers.md) ![](@/jihoop/chip.svg) Compare a five-byte result with a four-byte buffer and handle failure.
+- [Checksums](checksums.md) ![](@/jihoop/review.svg) Calculate CRC-32 and Adler-32 over an exact range of bytes.
 
-[image](https://jihoop-lang.github.io/image/) · [jbuild](https://jihoop-lang.github.io/jbuild/)
+## Examples
 
-[Full README](https://github.com/jihoop-lang/compress/blob/main/README.md) · [GitHub](https://github.com/jihoop-lang/compress) · [All manuals](https://jihoop-lang.github.io/#manuals)
+Use the same five output bytes to test a successful decode, a short buffer and a checksum.
+
+### Decode hello
+
+```jihoop
+var buf = zeroed([5]u8)
+let src = "\xcb\x48\xcd\xc9\xc9\x07\x00"
+let n = compress.inflate(src, 7, &buf[0], 5)
+```
+
+The result is 5. Only the first five bytes belong to the output. [Get started →](start.md)
+
+### One byte short
+
+```jihoop
+var buf = zeroed([4]u8)
+let n = compress.inflate(src, 7, &buf[0], 4)
+if n < 0 { return 1 }
+```
+
+Use the same source. Discard the buffer when the function returns −1. [Bound the output →](buffers.md)
+
+### Check five bytes
+
+```jihoop
+let data = "hello"
+let crc = compress.crc32(data, 5)
+let sum = compress.adler32(data, 5)
+```
+
+Expect `0x3610a686` and `0x062c0215`, respectively. [Checksums →](checksums.md)
+
+## Resources
+
+- [Troubleshooting](troubleshooting.md) Find a format mismatch or unexpected extra data.
+- [image](https://jihoop-lang.github.io/image/) See where PNG uses zlib.
+- [GitHub ↗](https://github.com/jihoop-lang/compress) Browse the compress source, examples and test plan.
