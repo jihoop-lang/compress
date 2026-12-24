@@ -1,13 +1,23 @@
-# compress
+# compress 0.1.0
 
 [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
 
 시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
+## 프로젝트에 추가하기
+
+`jihoop.jihoop`이 있는 디렉터리에서 0.1.0을 추가한 뒤 생성된 잠금 파일을
+매니페스트와 함께 커밋하세요.
+
+```sh
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.0
+```
+
 ## 스트림 풀기
 
-이웃 프로젝트의 `jihoop.jihoop`에 `dep compress path "../compress"`를 추가하세요.
+로컬 소스를 쓰려면 위 명령 대신 이웃 프로젝트의 `jihoop.jihoop`에
+`dep compress path "../compress"`를 추가하세요.
 입력과 출력 버퍼는 겹치지 않아야 합니다.
 
 ```jihoop

@@ -1,13 +1,22 @@
-# compress
+# compress 0.1.0
 
 [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
 
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
+## Add to a project
+
+Run this command in the directory containing `jihoop.jihoop`. Commit the
+generated lock file alongside the manifest.
+
+```sh
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.0
+```
+
 ## Decode a stream
 
-In a sibling project, add `dep compress path "../compress"` to
+To use local sources instead, add `dep compress path "../compress"` to
 `jihoop.jihoop`. The input and destination buffers must be disjoint.
 
 ```jihoop
