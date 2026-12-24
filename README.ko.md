@@ -1,4 +1,4 @@
-# compress 0.1.0
+# compress 0.1.1
 
 [사용 설명서](https://jihoop-lang.github.io/compress/ko/) · [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
 
@@ -7,11 +7,11 @@ CRC-32와 Adler-32 체크섬도 계산합니다.
 
 ## 프로젝트에 추가하기
 
-`jihoop.jihoop`이 있는 디렉터리에서 0.1.0을 추가한 뒤 생성된 잠금 파일을
+`jihoop.jihoop`이 있는 디렉터리에서 0.1.1을 추가한 뒤 생성된 잠금 파일을
 매니페스트와 함께 커밋하세요.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.0
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.1
 ```
 
 ## 스트림 풀기
@@ -48,6 +48,15 @@ fn main() -> i64 {
 확인하세요. 빈 트리와 1비트 트리는 각 형식의 규칙에 따라 검사해야 합니다.
 
 ## 변경 사항 확인
+
+리눅스 x86-64와 AArch64, Apple Silicon을 쓰는 macOS, Windows x64에서
+이 저장소의 `jbuild run`을 실행하면 `hello`가 출력됩니다. WASI Preview 1
+대상으로도 빌드할 수 있습니다. 입력이 메모리에 있으므로 미리 열어 둔
+디렉터리가 필요하지 않습니다.
+
+`jbuild test examples/hello`는 현재 운영체제에서 출력 결과를 확인합니다.
+Jihoop 0.16.1, jbuild 0.2.0, Jihoop Script 0.2.0으로 `jbuild test targets/cross`를
+실행하면 다섯 대상의 예제를 빌드하고 실행 파일 형식을 확인합니다.
 
 작업 공간 루트에서 `jbuild -C compress test --list`로 목록을 확인하고
 `jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`를 실행하세요.

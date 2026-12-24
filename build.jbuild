@@ -1,8 +1,13 @@
 program "out/hello"
 
 build {
-    exec "mkdir" "-p" "out"
-    exec "${jihoop}" "build" "-O0" "--offline" "examples/hello.jhp" "-o" "out/hello"
+    exec "${jihoop}" "build" "-O0" "--offline" "examples/hello.jhp" "-o" "${bin}"
+}
+
+group examples "Run the public example on this host" {
+    test hello "Decode a bounded DEFLATE stream to standard output" {
+        run stdout "hello" stderr ""
+    }
 }
 
 group inflate "DEFLATE block decoding" {
@@ -24,4 +29,15 @@ group prefix "Shared low-bit-first input and canonical codes" {
     each { native "tests/prefix.jhp" "${source}" "${variant}" expect }
     case fields "Read unaligned fields up to 32 bits and stop at the buffer end" "fields"
     case codes "Decode canonical symbols and reject impossible code lengths" "codes"
+}
+
+group targets "Inspect all five targets with Jihoop Script" optional {
+    matrix "x86_64-linux" "aarch64-linux" "aarch64-macos" "x86_64-windows" "wasm32-wasi"
+    test cross "Build the decompression example and check the target executable" {
+        exec "${jihoop}" "build" "--offline" "-O3" "--target" "${variant}" "examples/hello.jhp" "-o" "${tmp}/image"
+        script `
+            import "@std/testing.jhps" { check_image }
+            check_image(read_bytes(args[0]), args[1])
+        ` "${tmp}/image" "${variant}"
+    }
 }

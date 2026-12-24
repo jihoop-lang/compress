@@ -3,7 +3,7 @@
 새 프로젝트의 `jihoop.jihoop` 옆에서 다음 명령을 실행하고 아래 코드를 진입 파일에 저장하세요.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.0
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.1
 ```
 
 ```jihoop
