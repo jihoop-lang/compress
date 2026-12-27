@@ -5,6 +5,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      jihoop_ref:
+        description: Jihoop revision with native project commands. Leave blank to use the pinned compiler.
+        type: string
+        required: false
 
 permissions:
   contents: read
@@ -14,12 +19,28 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  test:
+  native:
+    if: inputs.jihoop_ref != ''
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-      - uses: jihoop-lang/jbuild@88bc0334a31855481d5ed6b1b39bb37d06fb0d45 # jbuild 0.3.0
-      - run: jbuild test
-      - run: jbuild test targets/cross
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: jihoop-lang/jihoop
+          ref: ${{ inputs.jihoop_ref }}
+          path: out/tools/jihoop
+          persist-credentials: false
+      - run: out/tools/jihoop/bootstrap/stage1
+      - run: out/tools/jihoop/out/jihoop ci --offline
+
+  test:
+    if: inputs.jihoop_ref == ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: jihoop-lang/jihoop@b9a68984e96556fa2d6088d0cdaad391cea2563b # Jihoop
+      - run: jihoop ci --offline

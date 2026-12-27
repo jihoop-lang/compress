@@ -1,6 +1,7 @@
 import "../prefix.jhp" { Reader, Tree, build, take, symbol }
 
-pub fn fields() -> i64 {
+// Read unaligned fields up to 32 bits and stop at the buffer end.
+pub fn test_fields() -> i64 {
     var r = zeroed(Reader)
     r.data = "\x56\x34\x12\x00\x00"
     r.size = 5
@@ -9,11 +10,12 @@ pub fn fields() -> i64 {
     0
 }
 
-pub fn codes() -> i64 {
+// Decode canonical symbols and reject impossible code lengths.
+pub fn test_codes() -> i64 {
     var r = zeroed(Reader)
     var t = zeroed(Tree)
     var storage = zeroed([4]u16)
-    var lengths: [4]u8 = [1,2,3,3]
+    var lengths: [4]u8 = [1, 2, 3, 3]
     if !build(&t, &lengths[0], 4, &storage[0]) { return 1 }
     // 0, 10, 110, 111, low bits first in each byte.
     r.data = "\xda\x01"

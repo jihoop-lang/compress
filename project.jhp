@@ -1,0 +1,7 @@
+import std.package *
+
+pub fn project() = Package {
+    name: "compress",
+    version: "0.1.2",
+    entry: "mod.jhp",
+}

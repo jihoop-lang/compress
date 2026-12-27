@@ -1,0 +1,32 @@
+import "../mod.jhp" as codec
+import std.bytes { equal_bytes }
+
+// Expand stored, fixed and dynamic blocks and overlapping matches.
+pub fn test_blocks() -> i64 {
+    var out = zeroed([12000]u8)
+    let p = &out[0]
+    if codec.inflate("\x01\x03\x00\xfc\xffabc", 8, p, 3) != 3 || !equal_bytes(p, "abc", 3) { return 1 }
+    if codec.inflate("\xcb\x48\xcd\xc9\xc9\x07\x00", 7, p, 5) != 5 || !equal_bytes(p, "hello", 5) { return 2 }
+    let dynamic = "\xed\xc4\x37\x01\x00\x00\x08\x00\xa0\xac\xce\xfe\x11\x8c\xe1\x03\x07\x91\xd5\xb3\x61\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xf6\xeb\x07"
+    if codec.inflate(dynamic, 40, p, 12000) != 12000 { return 3 }
+    var i = 0
+    while i < 12000 {
+        if !equal_bytes(p + i, "abcdef", 6) { return 4 }
+        i += 6
+    }
+    0
+}
+
+// Reject reserved, truncated, out-of-history and oversized streams.
+pub fn test_invalid() -> i64 {
+    var out = zeroed([8]u8)
+    let p = &out[0]
+    out[4] = 123
+    if codec.inflate("\x07", 1, p, 4) >= 0 ||
+        codec.inflate("\x03\x02\x00", 3, p, 4) >= 0 ||
+        codec.inflate("\x01\x00\x00\x00\x00", 5, p, 4) >= 0 ||
+        codec.inflate("\xcb\x48\xcd\xc9\xc9\x07\x00", 7, p, 4) >= 0 ||
+        codec.inflate("\x03", 1, p, 4) >= 0 || out[4] != 123 { return 1 }
+    if codec.inflate("\x03\x00", 2, null, 0) != 0 { return 2 }
+    0
+}

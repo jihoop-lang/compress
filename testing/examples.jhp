@@ -1,0 +1,8 @@
+import std.build { Context, program }
+
+// Give each case its own output directory, even for simultaneous test runs.
+pub fn example(ctx: *Context, name: str) -> str {
+    let source = format(ctx.mem, f"examples/{name}.jhp")
+    let base = format(ctx.mem, f"{ctx.tmp}/{name}-{ctx.target}")
+    program(ctx, source, base)
+}

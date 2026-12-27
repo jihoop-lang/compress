@@ -1,10 +1,17 @@
 # Decode a seven-byte stream
 
-Run this beside `jihoop.jihoop`. Save the program below as the package entry point in a fresh project.
+Use Git and a [Jihoop build from main](https://github.com/jihoop-lang/jihoop/tree/main).
+The built-in catalog was added after `v0.19.0`. Run these commands beside
+`project.jhp` in a fresh project.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
+jihoop tool search compress
+jihoop add compress
 ```
+
+This locks a commit from `main`. For a tagged version, use
+`jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2`.
+Save the program below as the package entry point.
 
 ```jihoop
 import compress
@@ -19,6 +26,6 @@ fn main() -> i64 {
 }
 ```
 
-Run `jbuild run`. The seven compressed bytes produce `hello` without a newline. Change the last argument to 4 to see the failure path. Keep the input and output separate.
+Run `jihoop run`. The seven compressed bytes produce `hello` without a newline. Change the last argument to 4 to see the failure path. Keep the input and output separate.
 
 [Troubleshooting](troubleshooting.md)

@@ -1,13 +1,17 @@
 # compress 0.1.2
 
-[Manual](https://jihoop-lang.github.io/compress/) · [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
+[Manual](https://jihoop-lang.github.io/compress/) · [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](tests/main.jhp)
 
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
+Use a [Jihoop build from main](https://github.com/jihoop-lang/jihoop/tree/main).
+The catalog and project tasks were added after the `v0.19.0` tag.
+Check for them with `jihoop tool search compress` and `jihoop ci --list`.
+
 ## Try your own text
 
-From this checkout, run `jbuild run examples/checksum.jhp -- hello`.
+From this checkout, run `jihoop run examples/checksum.jhp -- hello`.
 The [example](examples/checksum.jhp) prints the byte count and both checksums.
 
 ```text
@@ -19,19 +23,30 @@ Adler-32 0x062c0215
 Change `hello` to `Hello` and compare the two lines of hexadecimal digits.
 Quote text with spaces. With UTF-8 input, `"한글"` takes six bytes.
 
+With native tool commands, you can install the example from this library.
+
+```sh
+jihoop install . --entry examples/checksum.jhp --offline
+jihoop tool run checksum -- "한글"
+jihoop tool remove checksum
+```
+
 ## Add to a project
 
-Run this command in the directory containing `jihoop.jihoop`. Commit the
-generated lock file alongside the manifest.
+Run `jihoop add compress` beside `project.jhp` to lock a commit from `main`.
+The full command is `jihoop add compress git https://github.com/jihoop-lang/compress.git branch main`.
+To select version 0.1.2 instead, run
 
 ```sh
 jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
 ```
 
+Commit `project.jhp` and `jihoop.lock` together.
+
 ## Decode a stream
 
-To use local sources instead, add `dep compress path "../compress"` to
-`jihoop.jihoop`. The input and destination buffers must be disjoint.
+To use local sources, run `jihoop add compress path ../compress` in a
+neighboring project. The input and destination buffers must be disjoint.
 
 ```jihoop
 import compress
@@ -64,16 +79,30 @@ trees require format-specific validation.
 
 ## Check a change
 
-Run `jbuild run` in this checkout to print `hello` on Linux x86-64 or
+Run `jihoop run examples/hello.jhp` in this checkout to print `hello` on Linux x86-64 or
 AArch64, macOS on Apple Silicon or Windows x64. The example also builds
 for WASI Preview 1. Its input lives in memory, so it needs no preopened
 directory.
 
-Use `jbuild test examples/hello checksum/text` to check the native output.
-With Jihoop Script, `jbuild test targets/cross` builds both examples and
-checks the executable format for all five targets.
+Use a Jihoop compiler with native project commands to run the
+[build targets](build.jhp), [tests](tests/main.jhp) and [CI job](ci.jhp).
+Each command below works offline from this checkout.
 
-From the workspace root, run `jbuild -C compress test --list`, then
-`jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`.
-Check the image consumer with `jbuild -C image test codecs/png codecs/webp`
-after updating its dependency.
+```sh
+jihoop build --offline
+jihoop build checksum --offline
+jihoop ci check --offline --target wasm32
+jihoop test --list
+jihoop test --show inflate/blocks
+jihoop test --offline examples/hello checksum/text
+jihoop test --offline -O3 inflate/invalid wrappers/zlib prefix/codes
+jihoop test --offline -O3 targets/cross
+```
+
+The [optional](tests/optional.jhp) `targets/cross` case builds both
+examples for five targets and checks each executable with
+`std.testing.expect_image`. `jihoop ci --offline` checks the library, builds
+the default example, runs the default groups at `-O0` and `-O3` and then
+runs `targets/cross` at `-O3`. From the workspace root, use `jihoop -C compress test --list`.
+
+The [workflow](.github/workflows/test.yml) builds the compiler from its bundled seed and runs [ci.jhp](ci.jhp).

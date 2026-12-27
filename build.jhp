@@ -1,0 +1,11 @@
+import std.build { Context, program }
+
+// Build the example that decodes a seven-byte stream.
+pub fn build(ctx: *Context) {
+    program(ctx, "examples/hello.jhp", "out/hello");
+}
+
+// Build the command that prints both checksums.
+pub fn checksum(ctx: *Context) {
+    program(ctx, "examples/checksum.jhp", "out/checksum");
+}

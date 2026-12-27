@@ -1,0 +1,11 @@
+import "../testing/examples.jhp" { example }
+import std.task { Context, output }
+import std.testing { expect_equal }
+
+// Decode a bounded DEFLATE stream to standard output.
+pub fn test_hello(ctx: *Context) {
+    let result = output(ctx, [example(ctx, "hello")])
+    expect_equal(result.code, 0)
+    expect_equal(result.stdout, "hello")
+    expect_equal(result.stderr, "")
+}

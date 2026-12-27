@@ -5,8 +5,8 @@
 From a compress checkout, run the example with a single argument.
 
 ```sh
-jbuild run examples/checksum.jhp -- hello
-jbuild run examples/checksum.jhp -- "한글"
+jihoop run examples/checksum.jhp -- hello
+jihoop run examples/checksum.jhp -- "한글"
 ```
 
 The first command checks five bytes. The second checks the six bytes of
@@ -20,7 +20,7 @@ Adler-32 0x0f9b0441
 
 ## Check a known value
 
-After [adding compress](start.md), save this as the project entry. Run `jbuild run`. Both comparisons should pass with no output and status 0.
+After [adding compress](start.md), save this as the project entry. Run `jihoop run`. Both comparisons should pass with no output and status 0.
 
 ```jihoop
 import compress

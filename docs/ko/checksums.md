@@ -5,8 +5,8 @@
 compress 저장소에서 인자를 하나씩 넘겨 예제를 실행하세요.
 
 ```sh
-jbuild run examples/checksum.jhp -- hello
-jbuild run examples/checksum.jhp -- "한글"
+jihoop run examples/checksum.jhp -- hello
+jihoop run examples/checksum.jhp -- "한글"
 ```
 
 첫 명령은 5바이트를 읽습니다. 두 번째 명령은 UTF-8로 쓴 두 글자
@@ -20,7 +20,7 @@ Adler-32 0x0f9b0441
 
 ## 알고 있는 값과 비교하기
 
-[compress를 추가](start.md)한 뒤 진입 파일에 다음 코드를 저장하세요. `jbuild run`을 실행합니다. 둘 다 일치하면 출력 없이 종료 코드 0으로 끝납니다.
+[compress를 추가](start.md)한 뒤 진입 파일에 다음 코드를 저장하세요. `jihoop run`을 실행합니다. 둘 다 일치하면 출력 없이 종료 코드 0으로 끝납니다.
 
 ```jihoop
 import compress

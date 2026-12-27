@@ -1,0 +1,34 @@
+import "../mod.jhp" as codec
+import std.bytes { equal_bytes, copy_bytes }
+
+// Validate the zlib header, payload and Adler-32 checksum.
+pub fn test_zlib() -> i64 {
+    var out = zeroed([5]u8)
+    var buf = zeroed([14]u8)
+    let p = &buf[0]
+    copy_bytes(p, "\x78\x9c\xcb\x48\xcd\xc9\xc9\x07\x00\x06\x2c\x02\x15", 13)
+    if codec.zlib(p, 13, &out[0], 5) != 5 || !equal_bytes(&out[0], "hello", 5) { return 1 }
+    if codec.zlib(p, 14, &out[0], 5) >= 0 { return 2 }
+    p[1] = 0
+    if codec.zlib(p, 13, &out[0], 5) >= 0 { return 3 }
+    p[1] = 156
+    p[12] = 0
+    if codec.zlib(p, 13, &out[0], 5) >= 0 { return 4 }
+    0
+}
+
+// Read concatenated members and reject corrupt CRC and size.
+pub fn test_gzip() -> i64 {
+    var out = zeroed([10]u8)
+    var buf = zeroed([50]u8)
+    let p = &buf[0]
+    copy_bytes(p, "\x1f\x8b\x08\x00\x00\x00\x00\x00\x00\xff\xcb\x48\xcd\xc9\xc9\x07\x00\x86\xa6\x10\x36\x05\x00\x00\x00", 25)
+    copy_bytes(p + 25, p, 25)
+    if codec.gzip(p, 50, &out[0], 10) != 10 || !equal_bytes(&out[0], "hellohello", 10) { return 1 }
+    p[49] = 1
+    if codec.gzip(p, 50, &out[0], 10) >= 0 { return 2 }
+    p[49] = 0
+    p[17] = 0
+    if codec.gzip(p, 50, &out[0], 10) >= 0 { return 3 }
+    0
+}
