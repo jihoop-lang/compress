@@ -1,7 +1,6 @@
 # 7바이트 스트림 풀기
 
-Git과 [Jihoop main 브랜치](https://github.com/jihoop-lang/jihoop/tree/main)에서
-빌드한 컴파일러를 준비하세요. 내장 카탈로그는 `v0.19.0` 이후에 추가됐습니다.
+Git과 [Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 준비하세요.
 새 프로젝트의 `project.jhp`이 있는 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh

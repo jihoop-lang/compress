@@ -5,9 +5,9 @@
 시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
-[Jihoop main 브랜치](https://github.com/jihoop-lang/jihoop/tree/main)에서
-빌드한 컴파일러를 사용하세요. 카탈로그와 프로젝트 작업은 `v0.19.0` 태그
-이후에 추가됐습니다. `jihoop tool search compress`와 `jihoop ci --list`로 확인하세요.
+[Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
+`jihoop tool search compress`로 카탈로그를 검색하고 `jihoop ci --list`로
+이 프로젝트의 CI 작업을 확인하세요.
 
 ## 내 문장의 체크섬 구하기
 
@@ -23,7 +23,7 @@ Adler-32 0x062c0215
 `hello`를 `Hello`로 바꾸고 두 줄의 16진수 값이 어떻게 달라지는지 비교해 보세요.
 공백이 있는 문장은 따옴표로 감싸세요. UTF-8에서 `"한글"`은 6바이트입니다.
 
-도구 관리 명령이 내장된 컴파일러로 이 라이브러리의 예제를 설치할 수도 있습니다.
+예제를 명령으로 설치할 수도 있습니다.
 
 ```sh
 jihoop install . --entry examples/checksum.jhp --offline
@@ -82,8 +82,8 @@ fn main() -> i64 {
 대상으로도 빌드할 수 있습니다. 입력이 메모리에 있으므로 미리 열어 둔
 디렉터리가 필요하지 않습니다.
 
-프로젝트 명령이 내장된 Jihoop 컴파일러로 [빌드 작업](build.jhp),
-[테스트](tests/main.jhp), [CI 작업](ci.jhp)을 실행하세요.
+Jihoop으로 [빌드 작업](build.jhp), [테스트](tests/main.jhp),
+[CI 작업](ci.jhp)을 실행하세요.
 아래 명령은 이 저장소에서 모두 오프라인으로 실행할 수 있습니다.
 
 ```sh

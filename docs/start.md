@@ -1,8 +1,7 @@
 # Decode a seven-byte stream
 
-Use Git and a [Jihoop build from main](https://github.com/jihoop-lang/jihoop/tree/main).
-The built-in catalog was added after `v0.19.0`. Run these commands beside
-`project.jhp` in a fresh project.
+Use Git and [Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Run these commands beside `project.jhp` in a fresh project.
 
 ```sh
 jihoop tool search compress

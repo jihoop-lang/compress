@@ -5,9 +5,9 @@
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
-Use a [Jihoop build from main](https://github.com/jihoop-lang/jihoop/tree/main).
-The catalog and project tasks were added after the `v0.19.0` tag.
-Check for them with `jihoop tool search compress` and `jihoop ci --list`.
+Use [Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Check the catalog with `jihoop tool search compress` and list this
+project's jobs with `jihoop ci --list`.
 
 ## Try your own text
 
@@ -23,7 +23,7 @@ Adler-32 0x062c0215
 Change `hello` to `Hello` and compare the two lines of hexadecimal digits.
 Quote text with spaces. With UTF-8 input, `"한글"` takes six bytes.
 
-With native tool commands, you can install the example from this library.
+You can also install the example as a command.
 
 ```sh
 jihoop install . --entry examples/checksum.jhp --offline
@@ -84,8 +84,8 @@ AArch64, macOS on Apple Silicon or Windows x64. The example also builds
 for WASI Preview 1. Its input lives in memory, so it needs no preopened
 directory.
 
-Use a Jihoop compiler with native project commands to run the
-[build targets](build.jhp), [tests](tests/main.jhp) and [CI job](ci.jhp).
+Use Jihoop to run the [build targets](build.jhp), [tests](tests/main.jhp)
+and [CI job](ci.jhp).
 Each command below works offline from this checkout.
 
 ```sh
