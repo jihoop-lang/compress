@@ -5,7 +5,7 @@
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
-Use [Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use [Jihoop 0.20.1](https://jihoop-lang.github.io/jihoop/#install) or later.
 Check the catalog with `jihoop tool search compress` and list this
 project's jobs with `jihoop ci --list`.
 

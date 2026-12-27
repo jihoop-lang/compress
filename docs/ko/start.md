@@ -1,6 +1,6 @@
 # 7바이트 스트림 풀기
 
-Git과 [Jihoop 0.20.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 준비하세요.
+Git과 [Jihoop 0.20.1](https://jihoop-lang.github.io/jihoop/#install) 이상을 준비하세요.
 새 프로젝트의 `project.jhp`이 있는 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
