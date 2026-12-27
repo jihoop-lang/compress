@@ -1,17 +1,31 @@
-# compress 0.1.1
+# compress 0.1.2
 
 [사용 설명서](https://jihoop-lang.github.io/compress/ko/) · [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](build.jbuild)
 
 시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
+## 내 문장의 체크섬 구하기
+
+이 저장소에서 `jbuild run examples/checksum.jhp -- hello`를 실행하세요.
+[예제](examples/checksum.jhp)가 바이트 수와 체크섬 두 개를 출력합니다.
+
+```text
+Bytes 5
+CRC-32 0x3610a686
+Adler-32 0x062c0215
+```
+
+`hello`를 `Hello`로 바꾸고 두 줄의 16진수 값이 어떻게 달라지는지 비교해 보세요.
+공백이 있는 문장은 따옴표로 감싸세요. UTF-8에서 `"한글"`은 6바이트입니다.
+
 ## 프로젝트에 추가하기
 
-`jihoop.jihoop`이 있는 디렉터리에서 0.1.1을 추가한 뒤 생성된 잠금 파일을
+`jihoop.jihoop`이 있는 디렉터리에서 0.1.2을 추가한 뒤 생성된 잠금 파일을
 매니페스트와 함께 커밋하세요.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.1
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
 ```
 
 ## 스트림 풀기
@@ -54,9 +68,9 @@ fn main() -> i64 {
 대상으로도 빌드할 수 있습니다. 입력이 메모리에 있으므로 미리 열어 둔
 디렉터리가 필요하지 않습니다.
 
-`jbuild test examples/hello`는 현재 운영체제에서 출력 결과를 확인합니다.
-Jihoop 0.16.1, jbuild 0.2.0, Jihoop Script 0.2.0으로 `jbuild test targets/cross`를
-실행하면 다섯 대상의 예제를 빌드하고 실행 파일 형식을 확인합니다.
+`jbuild test examples/hello checksum/text`는 현재 운영체제에서 출력 결과를 확인합니다.
+Jihoop Script가 있으면 `jbuild test targets/cross`로 두 예제를 다섯 대상용으로
+빌드하고 실행 파일 형식을 확인할 수 있습니다.
 
 작업 공간 루트에서 `jbuild -C compress test --list`로 목록을 확인하고
 `jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`를 실행하세요.

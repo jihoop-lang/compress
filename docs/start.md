@@ -3,7 +3,7 @@
 Run this beside `jihoop.jihoop`. Save the program below as the package entry point in a fresh project.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.1
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
 ```
 
 ```jihoop

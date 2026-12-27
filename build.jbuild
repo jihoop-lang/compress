@@ -10,6 +10,23 @@ group examples "Run the public example on this host" {
     }
 }
 
+group checksum "Calculate checksums for one command-line argument" {
+    matrix "-O0" "-O3"
+    test text "Check a standard vector, UTF-8 bytes, spaces and the empty string" {
+        exec "${jihoop}" "build" "--offline" "${variant}" "examples/checksum.jhp" "-o" "${tmp}/checksum"
+        exec "${tmp}/checksum" "hello" stdout "Bytes 5\nCRC-32 0x3610a686\nAdler-32 0x062c0215\n" stderr ""
+        exec "${tmp}/checksum" "123456789" stdout "Bytes 9\nCRC-32 0xcbf43926\nAdler-32 0x091e01de\n" stderr ""
+        exec "${tmp}/checksum" "한글" stdout "Bytes 6\nCRC-32 0x90b9ad65\nAdler-32 0x0f9b0441\n" stderr ""
+        exec "${tmp}/checksum" "hello world" stdout "Bytes 11\nCRC-32 0x0d4a1185\nAdler-32 0x1a0b045d\n" stderr ""
+        exec "${tmp}/checksum" "" stdout "Bytes 0\nCRC-32 0x00000000\nAdler-32 0x00000001\n" stderr ""
+    }
+    test usage "Report a missing argument or extra words" {
+        exec "${jihoop}" "build" "--offline" "${variant}" "examples/checksum.jhp" "-o" "${tmp}/checksum"
+        exec "${tmp}/checksum" status 2 stdout "" stderr "usage: checksum TEXT\n"
+        exec "${tmp}/checksum" "two" "words" status 2 stdout "" stderr "usage: checksum TEXT\n"
+    }
+}
+
 group inflate "DEFLATE block decoding" {
     matrix "-O0" "-O3"
     each { native "tests/streams.jhp" "${source}" "${variant}" expect }
@@ -33,11 +50,12 @@ group prefix "Shared low-bit-first input and canonical codes" {
 
 group targets "Inspect all five targets with Jihoop Script" optional {
     matrix "x86_64-linux" "aarch64-linux" "aarch64-macos" "x86_64-windows" "wasm32-wasi"
-    test cross "Build the decompression example and check the target executable" {
-        exec "${jihoop}" "build" "--offline" "-O3" "--target" "${variant}" "examples/hello.jhp" "-o" "${tmp}/image"
+    test cross "Build both examples and check the target executables" {
+        exec "${jihoop}" "build" "--offline" "-O3" "--target" "${variant}" "examples/hello.jhp" "-o" "${tmp}/hello"
+        exec "${jihoop}" "build" "--offline" "-O3" "--target" "${variant}" "examples/checksum.jhp" "-o" "${tmp}/checksum"
         script `
             import "@std/testing.jhps" { check_image }
-            check_image(read_bytes(args[0]), args[1])
-        ` "${tmp}/image" "${variant}"
+            for path in [args[0], args[1]] { check_image(read_bytes(path), args[2]) }
+        ` "${tmp}/hello" "${tmp}/checksum" "${variant}"
     }
 }

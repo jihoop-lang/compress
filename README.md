@@ -1,9 +1,23 @@
-# compress 0.1.1
+# compress 0.1.2
 
 [Manual](https://jihoop-lang.github.io/compress/) · [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](build.jbuild)
 
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
+
+## Try your own text
+
+From this checkout, run `jbuild run examples/checksum.jhp -- hello`.
+The [example](examples/checksum.jhp) prints the byte count and both checksums.
+
+```text
+Bytes 5
+CRC-32 0x3610a686
+Adler-32 0x062c0215
+```
+
+Change `hello` to `Hello` and compare the two lines of hexadecimal digits.
+Quote text with spaces. With UTF-8 input, `"한글"` takes six bytes.
 
 ## Add to a project
 
@@ -11,7 +25,7 @@ Run this command in the directory containing `jihoop.jihoop`. Commit the
 generated lock file alongside the manifest.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.1
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
 ```
 
 ## Decode a stream
@@ -55,9 +69,9 @@ AArch64, macOS on Apple Silicon or Windows x64. The example also builds
 for WASI Preview 1. Its input lives in memory, so it needs no preopened
 directory.
 
-Use `jbuild test examples/hello` to check the native output. With Jihoop
-0.16.1, jbuild 0.2.0 and Jihoop Script 0.2.0, `jbuild test targets/cross`
-compiles the example and checks the executable format for all five targets.
+Use `jbuild test examples/hello checksum/text` to check the native output.
+With Jihoop Script, `jbuild test targets/cross` builds both examples and
+checks the executable format for all five targets.
 
 From the workspace root, run `jbuild -C compress test --list`, then
 `jbuild -C compress test inflate/blocks wrappers/zlib prefix/codes`.

@@ -1,0 +1,29 @@
+import "../mod.jhp" as compress
+import std.bytes { length }
+import std.io { print, print_int, println, put }
+
+// Write all eight hexadecimal digits, including any leading zeros.
+fn show(name: *u8, value: i64) {
+    let digits: *u8 = "0123456789abcdef"
+    var text = zeroed([9]u8)
+    var i = 0
+    while i < 8 {
+        text[7 - i] = digits[(value >> (4 * i)) & 15]
+        i += 1
+    }
+    print(name)
+    print(" 0x")
+    println(&text[0])
+}
+
+fn main(argc: i64, argv: **u8) -> i64 {
+    if argc != 2 { put(2, "usage: checksum TEXT\n"); return 2 }
+    let text = argv[1]
+    let bytes = length(text)
+    print("Bytes ")
+    print_int(bytes)
+    println("")
+    show("CRC-32", compress.crc32(text, bytes))
+    show("Adler-32", compress.adler32(text, bytes))
+    0
+}
