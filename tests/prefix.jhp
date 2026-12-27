@@ -1,4 +1,5 @@
 import "../prefix.jhp" { Reader, Tree, build, take, symbol }
+import std.testing { expect, expect_equal }
 
 // Read unaligned fields up to 32 bits and stop at the buffer end.
 pub fn test_fields() -> i64 {
@@ -29,4 +30,30 @@ pub fn test_codes() -> i64 {
     lengths[3] = 16
     if build(&t, &lengths[0], 4, &storage[0]) { return 5 }
     0
+}
+
+// Decode a 15-bit symbol across three bytes and keep the following field intact.
+pub fn test_unaligned() {
+    var t = zeroed(Tree)
+    var storage = zeroed([16]u16)
+    var lengths: [16]u8 = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 15]
+    expect(build(&t, &lengths[0], 16, &storage[0]))
+    var r = zeroed(Reader)
+    r.data = "\xff\xff\xaf\x13"
+    r.size = 4
+    expect_equal(take(&r, 5), 31)
+    expect_equal(symbol(&r, &t), 15)
+    expect_equal(r.pos, 3)
+    expect_equal(take(&r, 4), 10)
+    expect_equal(symbol(&r, &t), 2)
+    expect_equal(symbol(&r, &t), 0)
+    expect(!r.failed)
+
+    var short = zeroed(Reader)
+    short.data = r.data
+    short.size = 2
+    expect_equal(take(&short, 5), 31)
+    expect_equal(symbol(&short, &t), -1)
+    expect(short.failed)
+    expect_equal(short.pos, 2)
 }

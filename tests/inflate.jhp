@@ -1,5 +1,9 @@
 import "../mod.jhp" as codec
-import std.bytes { equal_bytes }
+import std.bytes { copy_bytes, equal_bytes }
+import std.testing { expect, expect_equal }
+
+// A single dynamic block containing 2,000 copies of "abcdef".
+const DYNAMIC: *u8 = "\xed\xc4\x37\x01\x00\x00\x08\x00\xa0\xac\xce\xfe\x11\x8c\xe1\x03\x07\x91\xd5\xb3\x61\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xf6\xeb\x07"
 
 // Expand stored, fixed and dynamic blocks and overlapping matches.
 pub fn test_blocks() -> i64 {
@@ -7,14 +11,31 @@ pub fn test_blocks() -> i64 {
     let p = &out[0]
     if codec.inflate("\x01\x03\x00\xfc\xffabc", 8, p, 3) != 3 || !equal_bytes(p, "abc", 3) { return 1 }
     if codec.inflate("\xcb\x48\xcd\xc9\xc9\x07\x00", 7, p, 5) != 5 || !equal_bytes(p, "hello", 5) { return 2 }
-    let dynamic = "\xed\xc4\x37\x01\x00\x00\x08\x00\xa0\xac\xce\xfe\x11\x8c\xe1\x03\x07\x91\xd5\xb3\x61\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xb6\x6d\xdb\xf6\xeb\x07"
-    if codec.inflate(dynamic, 40, p, 12000) != 12000 { return 3 }
+    if codec.inflate(DYNAMIC, 40, p, 12000) != 12000 { return 3 }
     var i = 0
     while i < 12000 {
         if !equal_bytes(p + i, "abcdef", 6) { return 4 }
         i += 6
     }
     0
+}
+
+// Read the same prefix differently in adjacent fixed and dynamic blocks.
+pub fn test_switch() {
+    // The first eight bits after each block header are 0x91 in wire
+    // order. They select 'Y' in eight bits, then 'a' in four bits.
+    let fixed = "\x8a\x4c\x4a\x4c\x4e\x4c\x49\x4c\x4d\x4c\x5b\xb8\x68\xf1\x92\xa5\xcb\x00"
+    var src = zeroed([58]u8)
+    copy_bytes(&src[0], fixed, 18)
+    copy_bytes(&src[18], DYNAMIC, 40)
+    var out = zeroed([12016]u8)
+    expect_equal(codec.inflate(&src[0], src.len, &out[0], out.len), out.len)
+    expect(equal_bytes(&out[0], "Ybacadaeaf\xa1\xa2\xa3\xa4\xa5\xa6", 16))
+    for i in 0..2000 { expect(equal_bytes(&out[16 + 6 * i], "abcdef", 6)) }
+    out[12015] = 91
+    expect_equal(codec.inflate(&src[0], src.len, &out[0], out.len - 1), -1)
+    expect_equal(out[12015], 91u8)
+    expect_equal(codec.inflate(&src[0], src.len - 1, &out[0], out.len), -1)
 }
 
 // Reject reserved, truncated, out-of-history and oversized streams.

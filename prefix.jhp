@@ -43,7 +43,7 @@ pub fn build(t: *Tree, lengths: *u8, n: i64, storage: *u16) -> bool {
         left = 2 * left - t.count[i]
         if left < 0 { return false }
         if t.count[i] > 0 { t.depth = i }
-        if i > 1 { start[i] = start[i-1] + t.count[i-1] }
+        if i > 1 { start[i] = start[i - 1] + t.count[i - 1] }
         i += 1
     }
     if left != 0 && t.depth > 1 { return false }
@@ -59,17 +59,34 @@ pub fn build(t: *Tree, lengths: *u8, n: i64, storage: *u16) -> bool {
     true
 }
 
+// Walk a canonical code in a local bit buffer. Refill only when empty
+// so the last symbol of a stream never consumes a byte of its trailer.
 pub fn symbol(r: *Reader, t: *Tree) -> i64 {
+    if r.failed || t.depth == 0 { return -1 }
+    if r.data == null { r.failed = true; return -1 }
     var code = 0
     var base = 0
     var i = 1
+    var bits = r.bits
+    var left = r.count
+    var result = -1
     while i <= t.depth {
-        code = 2 * code + take(r, 1)
-        if r.failed { return -1 }
-        if code < t.count[i] { return t.symbols[base + code] as i64 }
-        code -= t.count[i]
-        base += t.count[i]
+        if left == 0 {
+            if r.pos >= r.size { r.failed = true; break }
+            bits = r.data[r.pos] as i64
+            r.pos += 1
+            left = 8
+        }
+        code = 2 * code + (bits & 1)
+        bits = bits >> 1
+        left -= 1
+        let n = t.count[i]
+        if code < n { result = t.symbols[base + code] as i64; break }
+        code -= n
+        base += n
         i += 1
     }
-    -1
+    r.bits = bits
+    r.count = left
+    result
 }

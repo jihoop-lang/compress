@@ -4,6 +4,40 @@ import std.bytes { copy_bytes }
 
 import "../prefix.jhp" { Reader, take, Tree, build, symbol }
 
+struct ShortCode { value: u16, width: u8 }
+struct Codes { entries: [256]ShortCode }
+
+// Eight low bits identify any code up to eight bits long. Remember only
+// prefixes we see. The canonical decoder handles longer codes, new keys
+// and the final few bits when there is no more input to look at.
+fn cached_symbol(r: *Reader, tree: *Tree, codes: *Codes) -> i64 {
+    if r.pos >= r.size { return symbol(r, tree) }
+    let pos = r.pos
+    let count = r.count
+    let bits = r.bits | (r.data[pos] as i64 << count)
+    let entry = &codes.entries[bits & 255]
+    if entry.width != 0 {
+        let n = entry.width as i64
+        if n <= count {
+            // The byte we looked at may belong to the trailer.
+            r.count = count - n
+            r.bits = r.bits >> n
+        } else {
+            r.pos = pos + 1
+            r.count = count + 8 - n
+            r.bits = bits >> n
+        }
+        return entry.value as i64
+    }
+    let value = symbol(r, tree)
+    let width = 8 * (r.pos - pos) + count - r.count
+    if value >= 0 && width <= 8 {
+        entry.value = value as u16
+        entry.width = width as u8
+    }
+    value
+}
+
 fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
     var lengths = zeroed([320]u8)
     var i = 0
@@ -19,10 +53,10 @@ fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
     let nd = take(r, 5) + 1
     let nc = take(r, 4) + 4
     if nl > 286 || nd > 30 { return false }
-    var order: [19]u8 = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15]
+    var order: [19]u8 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
     while i < nc { lengths[order[i] as i64] = take(r, 3) as u8; i += 1 }
     if !build(lit, &lengths[0], 19, lit.symbols) || lit.depth == 0 ||
-       (lit.depth == 1 && lit.count[1] != 2) { return false }
+        (lit.depth == 1 && lit.count[1] != 2) { return false }
     i = 0
     while i < nl + nd {
         var value = symbol(r, lit)
@@ -30,7 +64,7 @@ fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
         var run = 1
         if value == 16 {
             if i == 0 { return false }
-            value = lengths[i-1] as i64
+            value = lengths[i - 1] as i64
             run = 3 + take(r, 2)
         } else if value >= 17 {
             run = if value == 17 { 3 + take(r, 3) } else { 11 + take(r, 7) }
@@ -71,8 +105,12 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
             continue
         }
         if !tables(&r, &lit, &dist, kind == 1) { return -1 }
+        // The same prefix can mean different things in the two alphabets
+        // and again in the next block. Keep both caches local to this block.
+        var codes = zeroed(Codes)
+        var distance_codes = zeroed(Codes)
         while true {
-            let s = symbol(&r, &lit)
+            let s = cached_symbol(&r, &lit, &codes)
             if s < 0 || s > 285 || r.failed { return -1 }
             if s == 256 { break }
             if pos >= cap { return -1 }
@@ -87,7 +125,7 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
                 let extra = (s - 261) / 4
                 length = 3 + ((4 + ((s - 265) & 3)) << extra) + take(&r, extra)
             }
-            let d = symbol(&r, &dist)
+            let d = cached_symbol(&r, &dist, &distance_codes)
             if d < 0 || d > 29 { return -1 }
             var back = d + 1
             if d >= 4 {
@@ -96,7 +134,7 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
             }
             if r.failed || length > cap - pos || back > pos || back > window { return -1 }
             let end = pos + length
-            while pos < end { dst[pos] = dst[pos-back]; pos += 1 }
+            while pos < end { dst[pos] = dst[pos - back]; pos += 1 }
         }
     }
     *used = r.pos
