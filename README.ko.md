@@ -1,11 +1,11 @@
-# compress 0.1.2
+# compress 0.1.3
 
 [사용 설명서](https://jihoop-lang.github.io/compress/ko/) · [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](tests/main.jhp)
 
 시스템 라이브러리 없이 Jihoop으로 DEFLATE, zlib, gzip의 압축을 풉니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
-[Jihoop 0.20.1](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
+[Jihoop 0.21.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
 `jihoop tool search compress`로 카탈로그를 검색하고 `jihoop ci --list`로
 이 프로젝트의 CI 작업을 확인하세요.
 
@@ -35,10 +35,10 @@ jihoop tool remove checksum
 
 `project.jhp` 옆에서 `jihoop add compress`를 실행하면 `main`의 커밋을 고정합니다.
 전체 명령은 `jihoop add compress git https://github.com/jihoop-lang/compress.git branch main`입니다.
-0.1.2 버전을 선택하려면 다음 명령을 사용하세요.
+0.1.3 버전을 선택하려면 다음 명령을 사용하세요.
 
 ```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2
+jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.3
 ```
 
 `project.jhp`와 `jihoop.lock`을 함께 커밋하세요.

@@ -1,6 +1,6 @@
 # Decode a seven-byte stream
 
-Use Git and [Jihoop 0.20.1](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use Git and [Jihoop 0.21.0](https://jihoop-lang.github.io/jihoop/#install) or later.
 Run these commands beside `project.jhp` in a fresh project.
 
 ```sh
@@ -9,7 +9,7 @@ jihoop add compress
 ```
 
 This locks a commit from `main`. For a tagged version, use
-`jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2`.
+`jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.3`.
 Save the program below as the package entry point.
 
 ```jihoop

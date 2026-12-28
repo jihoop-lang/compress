@@ -1,6 +1,6 @@
 # 7바이트 스트림 풀기
 
-Git과 [Jihoop 0.20.1](https://jihoop-lang.github.io/jihoop/#install) 이상을 준비하세요.
+Git과 [Jihoop 0.21.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 준비하세요.
 새 프로젝트의 `project.jhp`이 있는 디렉터리에서 다음 명령을 실행하세요.
 
 ```sh
@@ -9,7 +9,7 @@ jihoop add compress
 ```
 
 이 명령은 `main`의 커밋을 고정합니다. 태그를 선택하려면
-`jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.2`를 사용하세요.
+`jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.3`를 사용하세요.
 아래 코드를 진입 파일에 저장하세요.
 
 ```jihoop
