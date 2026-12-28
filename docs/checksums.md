@@ -6,16 +6,16 @@ From a compress checkout, run the example with a single argument.
 
 ```sh
 jihoop run examples/checksum.jhp -- hello
-jihoop run examples/checksum.jhp -- "한글"
+jihoop run examples/checksum.jhp -- "naïve"
 ```
 
-The first command checks five bytes. The second checks the six bytes of
-the two UTF-8 syllables and prints the following values.
+Both words have five letters. The second takes six bytes because UTF-8
+encodes `ï` in two bytes. The second command prints the following values.
 
 ```text
 Bytes 6
-CRC-32 0x90b9ad65
-Adler-32 0x0f9b0441
+CRC-32 0xd50f8166
+Adler-32 0x0ae9031d
 ```
 
 ## Check a known value

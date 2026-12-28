@@ -28,8 +28,9 @@ Look for these opportunities even when the request only mentions the app.
    Avoid adding public APIs for hypothetical needs.
 4. Test the behavior in the owning component and the original user workflow.
    Cover boundary and failure cases, check affected consumers and remove
-   obsolete workarounds. Update user-facing docs and examples in English and
-   Korean when behavior changes.
+   obsolete workarounds. Keep default docs and examples in English and
+   Korean translations in `*.ko.md` or `docs/ko/`. Test program behavior
+   independently of how each edition presents its examples.
 5. Before finishing, review any remaining workarounds. If an upstream fix
    is outside the task or the source is unavailable, report the reproducer,
    impact, relevant paths and a concrete proposed fix. Keep any necessary
@@ -109,8 +110,7 @@ Keep this section when refreshing the shared instructions above.
   image-specific parsing here or depend on a system compression library.
 - Verify the bit budget, output space and history window before copying.
   Overlapping matches must read newly written bytes in increasing order.
-- Keep README.md and README.ko.md in sync. Include valid and malformed
-  vectors in the test plan, including exact and undersized output buffers.
+- Test valid and malformed inputs with exact and undersized output buffers.
 
 ### Focused checks
 

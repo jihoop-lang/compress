@@ -1,6 +1,6 @@
 # compress 0.1.3
 
-[Manual](https://jihoop-lang.github.io/compress/) · [한국어](README.ko.md) · [Public API](mod.jhp) · [Test plan](tests/main.jhp)
+[Manual](https://jihoop-lang.github.io/compress/) · [Korean](README.ko.md) · [Public API](mod.jhp) · [Test plan](tests/main.jhp)
 
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
@@ -21,13 +21,13 @@ Adler-32 0x062c0215
 ```
 
 Change `hello` to `Hello` and compare the two lines of hexadecimal digits.
-Quote text with spaces. With UTF-8 input, `"한글"` takes six bytes.
+Quote text with spaces. With UTF-8 input, `"naïve"` takes six bytes.
 
 You can also install the example as a command.
 
 ```sh
 jihoop install . --entry examples/checksum.jhp --offline
-jihoop tool run checksum -- "한글"
+jihoop tool run checksum -- "naïve"
 jihoop tool remove checksum
 ```
 
