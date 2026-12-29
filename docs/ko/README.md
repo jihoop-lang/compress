@@ -1,6 +1,6 @@
 # compress
 
-출력 버퍼의 크기를 직접 정하고 DEFLATE, zlib, gzip 데이터를 풀어 보세요.
+출력 버퍼의 크기를 직접 정하고 DEFLATE와 zlib을 인코딩하거나 디코딩해 보세요. gzip도 풀 수 있습니다.
 
 - [압축 풀기](start.md)
 - [예제 보기](#예제)
@@ -8,7 +8,7 @@
 ## 가이드
 
 - [형식별 함수 선택](formats.md) ![](@/jihoop/folder.svg) 입력 형식에 따라 함수를 정하고 뒤에 남는 바이트와 이어진 멤버를 처리합니다.
-- [출력 크기 제한](buffers.md) ![](@/jihoop/chip.svg) 결과가 5바이트인 예제에 4바이트 공간을 주고 실패를 처리해 봅니다.
+- [출력 크기 제한](buffers.md) ![](@/jihoop/chip.svg) 압축할 때 필요한 공간을 계산하고 압축 해제 중 공간이 부족하면 어떻게 처리할지 알아봅니다.
 - [체크섬](checksums.md) ![](@/jihoop/review.svg) 지정한 바이트 범위의 CRC-32와 Adler-32를 계산합니다.
 
 ## 예제

@@ -2,7 +2,7 @@
 
 [Manual](https://jihoop-lang.github.io/compress/) · [Korean](README.ko.md) · [Public API](mod.jhp) · [Test plan](tests/main.jhp)
 
-Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
+Encode and decode raw DEFLATE and zlib, and decode gzip in Jihoop without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
 Use [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
@@ -62,7 +62,32 @@ a destination pointer and capacity. They return the decoded length or
 Discard partial output on error. The caller chooses the memory limit.
 Raw DEFLATE and zlib accept one complete stream without trailing bytes.
 Preset dictionaries are unsupported. gzip verifies each concatenated
-member. The library currently only decodes.
+member.
+
+## Encode a stream
+
+Use `deflate_bound(size)` or `zlib_bound(size)` to reserve space for a complete
+stream. Each returns −1 for a negative size or a bound that would overflow
+`i64`. For a five-byte input, `zlib_bound(5)` is 16.
+
+```jihoop
+var encoded = zeroed([16]u8)
+let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
+```
+
+`deflate` writes raw DEFLATE. `zlib_encode` adds a zlib header and Adler-32.
+Both use LZ77 matches within a 32 KiB window and fixed Huffman codes.
+They choose stored blocks if those take no more space. The encoder uses
+an 8 KiB local match table and allocates no heap memory.
+
+Keep the caller-owned input and output disjoint. A null input is valid
+only for zero bytes. Use the first `n` bytes on success, 13 in this example.
+A smaller buffer works when the actual stream fits. Discard partial output
+on −1, including when capacity is too small. Run
+`jihoop run --offline examples/roundtrip.jhp` to [compress and restore
+28 bytes of text](examples/roundtrip.jhp) with a 24-byte encoded buffer.
+
+## Checksums and prefix codes
 
 Use `compress.crc32(data, size)` or `compress.adler32(data, size)` on a
 readable byte range. [compress.prefix](prefix.jhp) shares bit input and
@@ -86,15 +111,17 @@ Each command below works offline from this checkout.
 ```sh
 jihoop build --offline
 jihoop build checksum --offline
+jihoop build roundtrip --offline
 jihoop ci check --offline --target wasm32
 jihoop test --list
 jihoop test --show inflate/blocks
 jihoop test --offline examples/hello checksum/text
+jihoop test --offline encode examples/roundtrip
 jihoop test --offline -O3 inflate/invalid wrappers/zlib prefix/codes
 jihoop test --offline -O3 targets/cross
 ```
 
-The [optional](tests/optional.jhp) `targets/cross` case builds both
+The [optional](tests/optional.jhp) `targets/cross` case builds all three
 examples for five targets and checks each executable with
 `std.testing.expect_image`. `jihoop ci --offline` checks the library, builds
 the default example, runs the default groups at `-O0` and `-O3` and then

@@ -1,0 +1,17 @@
+import "../mod.jhp" as compress
+import std.bytes { equal_bytes, length }
+import std.io { write_all }
+
+// A caller can cap the encoded result below zlib_bound when space is tight.
+fn main() -> i64 {
+    let text = "Jihoop Jihoop Jihoop Jihoop\n"
+    let size = length(text)
+    var packed = zeroed([24]u8)
+    let n = compress.zlib_encode(text, size, &packed[0], packed.len)
+    if n < 0 { return 1 }
+    var restored = zeroed([32]u8)
+    let out = &restored[0]
+    let m = compress.zlib(&packed[0], n, out, restored.len)
+    if m != size || !equal_bytes(text, out, m) || !write_all(1, out, m) { return 1 }
+    0
+}
