@@ -65,6 +65,28 @@ pub fn test_switch() {
     expect_equal(codec.inflate(&src[0], src.len - 1, &out[0], out.len), -1)
 }
 
+// Distinguish nine-bit literals and leave the next block or trailer at the exact byte.
+pub fn test_lookahead() {
+    // Each pair of fixed codes agrees on eight bits and differs on the ninth.
+    let pairs = "\x9b\x30\xf1\xdf\xff\x09\x13\xff\xfd\x9f\x30\xf1\xdf\xff\x09\x13\xff\xfd\x07\x00\x00\x00\x00"
+    var out = zeroed([17]u8)
+    let p = &out[0]
+    out[16] = 99
+    expect_equal(codec.inflate(pairs, 20, p, 16), 16)
+    for i in 0..4 { expect(equal_bytes(p + i * 4, "\x90\x91\xfe\xff", 4)) }
+    expect_equal(codec.inflate(pairs, 20, p, 15), -1)
+    expect_equal(codec.inflate(pairs, 19, p, 16), -1)
+    for n in 21..24 { expect_equal(codec.inflate(pairs, n, p, 16), -1) }
+    expect_equal(out[16], 99u8)
+
+    // The stored header starts two bits into the final byte of the fixed block.
+    let mixed = "\xca\x48\xcd\xc9\xc9\x07\x04\x03\x00\xfc\xffxyz"
+    expect_equal(codec.inflate(mixed, 14, p, 8), 8)
+    expect(equal_bytes(p, "helloxyz", 8))
+    expect_equal(codec.inflate(mixed, 13, p, 8), -1)
+    expect_equal(codec.inflate(mixed, 14, p, 7), -1)
+}
+
 // Reject reserved, truncated, out-of-history and oversized streams.
 pub fn test_invalid() -> i64 {
     var out = zeroed([8]u8)
