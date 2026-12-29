@@ -20,6 +20,33 @@ pub fn test_blocks() -> i64 {
     0
 }
 
+// Copy short and long overlapping matches into an unaligned, exactly sized buffer.
+pub fn test_repeats() {
+    // One fixed block starts with 33 distinct bytes. Each pair below gives
+    // the distance and length of the next match, including the 258-byte limit.
+    let data = "\x4b\x4c\x4a\x4e\x49\x4d\x4b\xcf\xc8\xcc\xca\xce\xc9\xcd\xcb\x2f\x28\x2c\x2a\x2e\x29\x2d\x2b\xaf\xa8\xac\x72\x74\x72\x76\x71\x75\x73\x1f\x55\x40\xb1\x3c\xa5\xd2\x03\xcc\xa7\x98\x4b\x29\x67\x94\xa6\x94\xa2\x90\xa0\x18\x51\x0a\x47\x01\x00"
+    var out = zeroed([1450]u8)
+    let p = &out[1]
+    out[0] = 91
+    out[1449] = 92
+    expect_equal(codec.inflate(data, 59, p, 1448), 1448)
+    expect(equal_bytes(p, "abcdefghijklmnopqrstuvwxyzABCDEFG", 33))
+    var pos = 33
+    for pair in [[33, 258], [32, 65], [31, 64], [16, 127], [15, 65], [13, 64],
+        [8, 258], [7, 64], [5, 63], [3, 65], [2, 64], [1, 258]] {
+        let back = pair[0]
+        for i in 0..pair[1] {
+            expect_equal(p[pos], p[pos - back])
+            pos += 1
+        }
+    }
+    expect_equal(pos, 1448)
+    expect(out[0] == 91 && out[1449] == 92)
+    out[1448] = 93
+    expect_equal(codec.inflate(data, 59, p, 1447), -1)
+    expect(out[0] == 91 && out[1448] == 93 && out[1449] == 92)
+}
+
 // Read the same prefix differently in adjacent fixed and dynamic blocks.
 pub fn test_switch() {
     // The first eight bits after each block header are 0x91 in wire

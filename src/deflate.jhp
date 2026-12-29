@@ -135,7 +135,21 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
             }
             if r.failed || length > cap - pos || back > pos || back > window { return -1 }
             let end = pos + length
-            while pos < end { dst[pos] = dst[pos - back]; pos += 1 }
+            if length < 64 {
+                while pos < end { dst[pos] = dst[pos - back]; pos += 1 }
+            } else {
+                // Double a short period until copy_bytes can use full words.
+                // Each step repeats only initialized bytes. Doubling a span
+                // below 32 always leaves room in a match of at least 64.
+                let start = pos - back
+                while pos - start < 32 {
+                    let span = pos - start
+                    copy_bytes(dst + pos, dst + start, span)
+                    pos += span
+                }
+                copy_bytes(dst + pos, dst + start, end - pos)
+                pos = end
+            }
         }
     }
     *used = r.pos
