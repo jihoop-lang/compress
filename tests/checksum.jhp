@@ -1,4 +1,5 @@
 import "../testing/examples.jhp" { example }
+import "../mod.jhp" { crc32 }
 import std.task { Context, Output, output }
 import std.testing { expect_equal }
 
@@ -17,6 +18,20 @@ pub fn test_text(ctx: *Context) {
     check(ctx, cmd, "한글", "Bytes 6\nCRC-32 0x90b9ad65\nAdler-32 0x0f9b0441\n")
     check(ctx, cmd, "hello world", "Bytes 11\nCRC-32 0x0d4a1185\nAdler-32 0x1a0b045d\n")
     check(ctx, cmd, "", "Bytes 0\nCRC-32 0x00000000\nAdler-32 0x00000001\n")
+}
+
+// Match the reference zlib CRC-32 on an unaligned buffer with every tail length.
+pub fn test_crc_ranges() {
+    var data = zeroed([4100]u8)
+    for i in 0..data.len { data[i] = (i * 37 + (i >> 3) * 13) as u8 }
+    let p = &data[1]
+    expect_equal(crc32(p, 1023), 0x22a23658)
+    expect_equal(crc32(p, 1024), 0x5a28175d)
+    expect_equal(crc32(p, 1025), 0x613ebdb4)
+    expect_equal(crc32(p, 1026), 0x65de8d0b)
+    expect_equal(crc32(p, 1027), 0x75001761)
+    expect_equal(crc32(p, 4096), 0xd88a71a0)
+    expect_equal(crc32(p, 4099), 0xf46df96e)
 }
 
 fn usage(result: Output) {
