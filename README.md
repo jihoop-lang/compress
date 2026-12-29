@@ -76,10 +76,16 @@ let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
 ```
 
 `deflate` writes raw DEFLATE. `zlib_encode` adds a zlib header and Adler-32.
-Both write stored blocks into a caller-owned buffer. Keep the input and
-output disjoint. A null input is valid only for zero bytes. Use the first
-`n` bytes on success. Discard partial output on −1, including when capacity
-is too small.
+Both use LZ77 matches within a 32 KiB window and fixed Huffman codes.
+They choose stored blocks if those take no more space. The encoder uses
+an 8 KiB local match table and allocates no heap memory.
+
+Keep the caller-owned input and output disjoint. A null input is valid
+only for zero bytes. Use the first `n` bytes on success, 13 in this example.
+A smaller buffer works when the actual stream fits. Discard partial output
+on −1, including when capacity is too small. Run
+`jihoop run --offline examples/roundtrip.jhp` to [compress and restore
+28 bytes of text](examples/roundtrip.jhp) with a 24-byte encoded buffer.
 
 ## Checksums and prefix codes
 
@@ -105,16 +111,17 @@ Each command below works offline from this checkout.
 ```sh
 jihoop build --offline
 jihoop build checksum --offline
+jihoop build roundtrip --offline
 jihoop ci check --offline --target wasm32
 jihoop test --list
 jihoop test --show inflate/blocks
 jihoop test --offline examples/hello checksum/text
-jihoop test --offline encode/limits encode/streams
+jihoop test --offline encode examples/roundtrip
 jihoop test --offline -O3 inflate/invalid wrappers/zlib prefix/codes
 jihoop test --offline -O3 targets/cross
 ```
 
-The [optional](tests/optional.jhp) `targets/cross` case builds both
+The [optional](tests/optional.jhp) `targets/cross` case builds all three
 examples for five targets and checks each executable with
 `std.testing.expect_image`. `jihoop ci --offline` checks the library, builds
 the default example, runs the default groups at `-O0` and `-O3` and then

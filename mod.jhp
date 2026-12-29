@@ -49,7 +49,7 @@ pub fn zlib_bound(size: i64) -> i64 {
 // RFC 1950, 32 KiB window, no dictionary. Leave room for the two-byte
 // header and the big-endian Adler-32 before writing the DEFLATE payload.
 pub fn zlib_encode(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
-    if dst == null || cap < 6 { return -1 }
+    if dst == null || cap < 8 || zlib_bound(size) < 0 { return -1 }
     let n = deflate(data, size, dst + 2, cap - 6)
     if n < 0 { return -1 }
     dst[0] = 0x78

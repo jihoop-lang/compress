@@ -76,10 +76,16 @@ let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
 ```
 
 `deflate`는 원시 DEFLATE를 기록하고 `zlib_encode`는 zlib 헤더와 Adler-32를
-추가합니다. 두 함수 모두 호출자가 준비한 버퍼에 비압축 블록을 기록합니다.
-입력과 출력은 겹치지 않아야 하며 입력 크기가 0일 때만 입력 포인터로
-`null`을 쓸 수 있습니다. 성공하면 앞쪽 `n`바이트를 사용하세요. 공간 부족 등으로
-−1을 반환하면 일부만 기록된 출력은 버리세요.
+추가합니다. 두 함수 모두 앞쪽 32 KiB 범위에서 LZ77로 반복 구간을 찾고 고정
+허프먼 코드로 압축합니다. 비압축 블록의 크기가 더 작거나 같으면 비압축 블록을
+씁니다. 인코더는 8 KiB 크기의 지역 테이블을 사용하며 힙 메모리를 할당하지 않습니다.
+
+호출자가 준비한 입력과 출력은 겹치지 않아야 하며 입력 크기가 0일 때만 입력
+포인터로 `null`을 쓸 수 있습니다. 성공하면 앞쪽 `n`바이트만 사용하세요. 위 예제의
+결과는 13바이트입니다. 실제 출력이 들어갈 수 있으면 상한보다 작은 버퍼도 쓸 수
+있습니다. 공간 부족 등으로 −1을 반환하면 일부만 기록된 출력은 버리세요.
+`jihoop run --offline examples/roundtrip.jhp`로 24바이트 버퍼에
+[28바이트 문장을 압축한 뒤 복원](examples/roundtrip.jhp)해 보세요.
 
 ## 체크섬과 접두 코드
 
@@ -104,16 +110,17 @@ Jihoop으로 [빌드 작업](build.jhp), [테스트](tests/main.jhp),
 ```sh
 jihoop build --offline
 jihoop build checksum --offline
+jihoop build roundtrip --offline
 jihoop ci check --offline --target wasm32
 jihoop test --list
 jihoop test --show inflate/blocks
 jihoop test --offline examples/hello checksum/text
-jihoop test --offline encode/limits encode/streams
+jihoop test --offline encode examples/roundtrip
 jihoop test --offline -O3 inflate/invalid wrappers/zlib prefix/codes
 jihoop test --offline -O3 targets/cross
 ```
 
-[선택 검사](tests/optional.jhp)인 `targets/cross`는 두 예제를 다섯 대상용으로 빌드하고
+[선택 검사](tests/optional.jhp)인 `targets/cross`는 세 예제를 다섯 대상용으로 빌드하고
 `std.testing.expect_image`로 각 실행 파일의 형식을 검사합니다.
 `jihoop ci --offline`은 라이브러리를 검사하고 기본 예제를 빌드한 뒤
 기본 그룹을 `-O0`과 `-O3`으로 실행하고 마지막에 `targets/cross`를

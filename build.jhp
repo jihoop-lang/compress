@@ -9,3 +9,8 @@ pub fn build(ctx: *Context) {
 pub fn checksum(ctx: *Context) {
     program(ctx, "examples/checksum.jhp", "out/checksum");
 }
+
+// Build the bounded zlib round trip.
+pub fn roundtrip(ctx: *Context) {
+    program(ctx, "examples/roundtrip.jhp", "out/roundtrip");
+}

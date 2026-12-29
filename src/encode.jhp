@@ -1,5 +1,5 @@
-// RFC 1951. A stored block has a three-bit header, padding to a byte
-// boundary, and two little-endian 16-bit fields for LEN and NLEN.
+// RFC 1951. Try a single fixed-code block, with stored blocks as the
+// size bound and fallback for incompressible input.
 import std.bytes { copy_bytes }
 
 // Include the final block even for empty input. Subtract before adding to
@@ -12,6 +12,8 @@ pub fn deflate_bound(size: i64) -> i64 {
     size + overhead
 }
 
+// A stored block has a three-bit header, padding to a byte boundary,
+// and two little-endian 16-bit fields for LEN and NLEN.
 fn stored(data: *u8, size: i64, dst: *u8) -> i64 {
     var pos = 0
     var written = 0
@@ -31,9 +33,114 @@ fn stored(data: *u8, size: i64, dst: *u8) -> i64 {
     }
 }
 
+struct Writer { dst: *u8, cap: i64, pos: i64, bits: i64, count: i64 }
+
+fn emit(w: *Writer, value: i64, width: i64) -> bool {
+    w.bits = w.bits | (value << w.count)
+    w.count += width
+    while w.count >= 8 {
+        if w.pos >= w.cap { return false }
+        w.dst[w.pos] = w.bits as u8
+        w.pos += 1
+        w.bits = w.bits >> 8
+        w.count -= 8
+    }
+    true
+}
+
+// Only Huffman codes put the high bit first in the low-bit-first stream.
+// Reverse a 16-bit word in groups of 1, 2, 4 and 8 bits, then trim it.
+fn code(w: *Writer, value: i64, width: i64) -> bool {
+    let a = ((value & 0x5555) << 1) | ((value >> 1) & 0x5555)
+    let b = ((a & 0x3333) << 2) | ((a >> 2) & 0x3333)
+    let c = ((b & 0x0f0f) << 4) | ((b >> 4) & 0x0f0f)
+    let reversed = ((c & 255) << 8) | (c >> 8)
+    emit(w, reversed >> (16 - width), width)
+}
+
+fn symbol(w: *Writer, s: i64) -> bool {
+    if s < 144 { return code(w, s + 48, 8) }
+    if s < 256 { return code(w, s + 256, 9) }
+    if s < 280 { return code(w, s - 256, 7) }
+    code(w, s - 88, 8)
+}
+
+fn match_code(w: *Writer, length: i64, back: i64) -> bool {
+    // The length alphabet doubles its range every four codes. Length
+    // 258 has a dedicated code and no extra bits.
+    if length == 258 {
+        if !symbol(w, 285) { return false }
+    } else {
+        let n = length - 3
+        var bits = 0
+        while n >= (8 << bits) { bits += 1 }
+        if !symbol(w, 257 + 4 * bits + (n >> bits)) ||
+            !emit(w, n & ((1 << bits) - 1), bits) { return false }
+    }
+    // Distance codes double their range every two codes.
+    let d = back - 1
+    var bits = 0
+    while d >= (4 << bits) { bits += 1 }
+    code(w, 2 * bits + (d >> bits), 5) && emit(w, d & ((1 << bits) - 1), bits)
+}
+
+// Keep the last position per three-byte hash modulo 65536. A collision
+// or a wrapped position is only a candidate. Always compare the bytes.
+fn remember(table: *[4096]u16, p: *u8, pos: i64) -> i64 {
+    let word = (p[0] as i64 << 16) | (p[1] as i64 << 8) | p[2] as i64
+    let key = ((word * 2654435761) >> 20) & 4095
+    let old = (*table)[key] as i64
+    (*table)[key] = pos as u16
+    (pos - old) & 65535
+}
+
+fn fixed(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    // BFINAL = 1, BTYPE = 01.
+    var w = Writer { dst: dst, cap: cap, pos: 0, bits: 3, count: 3 }
+    var table = zeroed([4096]u16)
+    var pos = 0
+    while pos < size {
+        let left = size - pos
+        if left >= 3 {
+            let back = remember(&table, data + pos, pos)
+            if back > 0 && back <= pos && back <= 32768 {
+                let limit = if left < 258 { left } else { 258 }
+                var n = 0
+                while n < limit && data[pos + n] == data[pos - back + n] { n += 1 }
+                if n >= 3 {
+                    if !match_code(&w, n, back) { return -1 }
+                    let end = pos + n
+                    // An overlapping match repeats every back bytes. Index
+                    // the last full period of triples and the two positions
+                    // whose keys may extend past the end of the match.
+                    pos = if n > back + 3 { end - back - 2 } else { pos + 1 }
+                    while pos < end && size - pos >= 3 {
+                        remember(&table, data + pos, pos)
+                        pos += 1
+                    }
+                    pos = end
+                    continue
+                }
+            }
+        }
+        if !symbol(&w, data[pos] as i64) { return -1 }
+        pos += 1
+    }
+    if !symbol(&w, 256) { return -1 }
+    if w.count != 0 {
+        if w.pos >= cap { return -1 }
+        dst[w.pos] = w.bits as u8
+        w.pos += 1
+    }
+    w.pos
+}
+
 // Write one complete stream. The caller owns both disjoint ranges.
 pub fn deflate(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
     let bound = deflate_bound(size)
-    if bound < 0 || (size > 0 && data == null) || dst == null || cap < bound { return -1 }
+    if bound < 0 || (size > 0 && data == null) || dst == null || cap < 2 { return -1 }
+    let n = fixed(data, size, dst, if cap < bound { cap } else { bound })
+    if n >= 0 && n < bound { return n }
+    if cap < bound { return -1 }
     stored(data, size, dst)
 }

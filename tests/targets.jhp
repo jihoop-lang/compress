@@ -2,12 +2,12 @@ import "../testing/examples.jhp" { example }
 import std.task { Context }
 import std.testing { expect_image }
 
-// Build both examples and inspect the executable format for all five targets.
+// Build all three examples and inspect the executable format for all five targets.
 pub fn test_cross(ctx: *Context) {
     var cross = *ctx
     for target in ["x86_64-linux", "aarch64-linux", "aarch64-macos", "x86_64-windows", "wasm32-wasi"] {
         cross.target = str(target)
-        for name in ["hello", "checksum"] {
+        for name in ["hello", "checksum", "roundtrip"] {
             expect_image(example(&cross, name), cross.target)
         }
     }

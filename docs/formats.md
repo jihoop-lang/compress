@@ -1,4 +1,4 @@
-# Choose a decoder
+# Choose a format
 
 Choose the function from the format that produced the bytes. All three accept the same arguments. The wrapper determines what must be checked before returning the output.
 
@@ -19,3 +19,5 @@ Preset zlib dictionaries and extra bytes after a raw or zlib stream cause an err
 ## Write a stream
 
 Use `deflate_bound(size)` with `deflate` and `zlib_bound(size)` with `zlib_encode`. The bound includes the final block, even for empty input. Keep the two buffers disjoint and use only the returned byte count. A negative size, an overflowing bound or insufficient space returns −1. Only decoding is available for gzip.
+
+The encoder searches the preceding 32 KiB for matches up to 258 bytes long. It uses fixed Huffman codes when they save space and stored blocks otherwise. For a PNG, encode the complete filtered scanline data as one zlib stream before splitting it into IDAT chunks. [Choose a buffer size →](buffers.md)
