@@ -14,4 +14,8 @@ A PNG carries zlib data across its IDAT chunks. Pass the concatenated IDAT paylo
 
 ## Unsupported input
 
-Preset zlib dictionaries and extra bytes after a raw or zlib stream cause an error. A damaged second gzip member invalidates the whole call. This library only decodes.
+Preset zlib dictionaries and extra bytes after a raw or zlib stream cause an error. A damaged second gzip member invalidates the whole call.
+
+## Write a stream
+
+Use `deflate_bound(size)` with `deflate` and `zlib_bound(size)` with `zlib_encode`. The bound includes the final block, even for empty input. Keep the two buffers disjoint and use only the returned byte count. A negative size, an overflowing bound or insufficient space returns −1. Only decoding is available for gzip.

@@ -1,0 +1,39 @@
+// RFC 1951. A stored block has a three-bit header, padding to a byte
+// boundary, and two little-endian 16-bit fields for LEN and NLEN.
+import std.bytes { copy_bytes }
+
+// Include the final block even for empty input. Subtract before adding to
+// keep both the block count and the bound representable in a signed i64.
+pub fn deflate_bound(size: i64) -> i64 {
+    if size < 0 { return -1 }
+    let blocks = if size == 0 { 1 } else { 1 + (size - 1) / 65535 }
+    let overhead = blocks * 5
+    if size > 0x7fffffffffffffff - overhead { return -1 }
+    size + overhead
+}
+
+fn stored(data: *u8, size: i64, dst: *u8) -> i64 {
+    var pos = 0
+    var written = 0
+    while true {
+        let last = size - pos <= 65535
+        let n = if last { size - pos } else { 65535 }
+        let p = dst + written
+        p[0] = last as u8
+        p[1] = n as u8
+        p[2] = (n >> 8) as u8
+        p[3] = (65535 - n) as u8
+        p[4] = ((65535 - n) >> 8) as u8
+        if n > 0 { copy_bytes(p + 5, data + pos, n) }
+        written += n + 5
+        if last { return written }
+        pos += n
+    }
+}
+
+// Write one complete stream. The caller owns both disjoint ranges.
+pub fn deflate(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    let bound = deflate_bound(size)
+    if bound < 0 || (size > 0 && data == null) || dst == null || cap < bound { return -1 }
+    stored(data, size, dst)
+}

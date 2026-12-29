@@ -2,7 +2,7 @@
 
 [Manual](https://jihoop-lang.github.io/compress/) · [Korean](README.ko.md) · [Public API](mod.jhp) · [Test plan](tests/main.jhp)
 
-Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
+Encode and decode raw DEFLATE and zlib, and decode gzip in Jihoop without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
 Use [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
@@ -62,7 +62,26 @@ a destination pointer and capacity. They return the decoded length or
 Discard partial output on error. The caller chooses the memory limit.
 Raw DEFLATE and zlib accept one complete stream without trailing bytes.
 Preset dictionaries are unsupported. gzip verifies each concatenated
-member. The library currently only decodes.
+member.
+
+## Encode a stream
+
+Use `deflate_bound(size)` or `zlib_bound(size)` to reserve space for a complete
+stream. Each returns −1 for a negative size or a bound that would overflow
+`i64`. For a five-byte input, `zlib_bound(5)` is 16.
+
+```jihoop
+var encoded = zeroed([16]u8)
+let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
+```
+
+`deflate` writes raw DEFLATE. `zlib_encode` adds a zlib header and Adler-32.
+Both write stored blocks into a caller-owned buffer. Keep the input and
+output disjoint. A null input is valid only for zero bytes. Use the first
+`n` bytes on success. Discard partial output on −1, including when capacity
+is too small.
+
+## Checksums and prefix codes
 
 Use `compress.crc32(data, size)` or `compress.adler32(data, size)` on a
 readable byte range. [compress.prefix](prefix.jhp) shares bit input and
@@ -90,6 +109,7 @@ jihoop ci check --offline --target wasm32
 jihoop test --list
 jihoop test --show inflate/blocks
 jihoop test --offline examples/hello checksum/text
+jihoop test --offline encode/limits encode/streams
 jihoop test --offline -O3 inflate/invalid wrappers/zlib prefix/codes
 jihoop test --offline -O3 targets/cross
 ```
