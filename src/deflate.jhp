@@ -52,8 +52,8 @@ fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
     let nl = take(r, 5) + 257
     let nd = take(r, 5) + 1
     let nc = take(r, 4) + 4
-    if nl > 286 || nd > 30 { return false }
     var order: [19]u8 = [16, 17, 18, 0, 8, 7, 9, 6, 10, 5, 11, 4, 12, 3, 13, 2, 14, 1, 15]
+    if nl < 257 || nl > 286 || nd > 30 || nc > order.len { return false }
     while i < nc { lengths[order[i] as i64] = take(r, 3) as u8; i += 1 }
     if !build(lit, &lengths[0], 19, lit.symbols) || lit.depth == 0 ||
         (lit.depth == 1 && lit.count[1] != 2) { return false }
@@ -70,8 +70,9 @@ fn tables(r: *Reader, lit: *Tree, dist: *Tree, fixed: bool) -> bool {
             run = if value == 17 { 3 + take(r, 3) } else { 11 + take(r, 7) }
             value = 0
         }
-        if i + run > nl + nd { return false }
-        while run > 0 { lengths[i] = value as u8; i += 1; run -= 1 }
+        let end = i + run
+        if end > nl + nd { return false }
+        while i < end { lengths[i] = value as u8; i += 1 }
     }
     !r.failed && lengths[256] != 0 && build(lit, &lengths[0], nl, lit.symbols) &&
         build(dist, &lengths[nl], nd, dist.symbols)

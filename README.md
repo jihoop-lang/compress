@@ -5,7 +5,7 @@
 Bounded decompression in Jihoop. Use raw DEFLATE, zlib or gzip without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
-Use [Jihoop 0.21.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
 Check the catalog with `jihoop tool search compress` and list this
 project's jobs with `jihoop ci --list`.
 
@@ -35,13 +35,8 @@ jihoop tool remove checksum
 
 Run `jihoop add compress` beside `project.jhp` to lock a commit from `main`.
 The full command is `jihoop add compress git https://github.com/jihoop-lang/compress.git branch main`.
-To select version 0.1.3 instead, run
-
-```sh
-jihoop add compress git https://github.com/jihoop-lang/compress.git tag v0.1.3
-```
-
-Commit `project.jhp` and `jihoop.lock` together.
+Commit `project.jhp` and `jihoop.lock` together so each build uses the same
+revision with compile-time bounds checks.
 
 ## Decode a stream
 
