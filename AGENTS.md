@@ -119,5 +119,6 @@ in `tests/optional.jhp`. The CI job runs the default groups at both
 optimization levels before selecting the cross-target checks.
 Use `jihoop -C compress test inflate/blocks inflate/invalid` for raw DEFLATE
 and `jihoop -C compress test wrappers/zlib wrappers/gzip` for framing.
-`jihoop -C compress test -O3 targets/cross` checks both examples on five targets.
+Use `jihoop -C compress test encode examples/roundtrip` for the encoder.
+`jihoop -C compress test -O3 targets/cross` checks all three examples on five targets.
 Check the PNG consumer with `jihoop -C image test codecs/png`.

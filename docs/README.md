@@ -1,14 +1,14 @@
 # compress
 
-Decode DEFLATE, zlib and gzip into a buffer whose size you control.
+Encode and decode DEFLATE and zlib, or decode gzip, with a buffer whose size you control.
 
 - [Decode hello](start.md)
 - [Examples](#examples)
 
 ## Guides
 
-- [Choose a decoder](formats.md) ![](@/jihoop/folder.svg) Identify the wrapper and decide how to handle trailing bytes or joined members.
-- [Bound the output](buffers.md) ![](@/jihoop/chip.svg) Compare a five-byte result with a four-byte buffer and handle failure.
+- [Choose a format](formats.md) ![](@/jihoop/folder.svg) Identify the wrapper and decide how to handle trailing bytes or joined members.
+- [Bound the output](buffers.md) ![](@/jihoop/chip.svg) Size the encoded stream and handle a short destination when decoding.
 - [Checksums](checksums.md) ![](@/jihoop/review.svg) Calculate CRC-32 and Adler-32 over an exact range of bytes.
 
 ## Examples

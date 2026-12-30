@@ -1,5 +1,6 @@
 pub import "examples.jhp" as examples
 pub import "checksum.jhp" as checksum
+pub import "encode.jhp" as encode
 pub import "inflate.jhp" as inflate
 pub import "wrappers.jhp" as wrappers
 pub import "prefix.jhp" as prefix

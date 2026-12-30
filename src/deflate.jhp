@@ -5,33 +5,32 @@ import std.bytes { copy_bytes }
 import "../prefix.jhp" { Reader, take, Tree, build, symbol }
 
 struct ShortCode { value: u16, width: u8 }
-struct Codes { entries: [256]ShortCode }
+struct Codes { entries: [512]ShortCode }
 
-// Eight low bits identify any code up to eight bits long. Remember only
-// prefixes we see. The canonical decoder handles longer codes, new keys
-// and the final few bits when there is no more input to look at.
+// Nine bits cover the fixed alphabet. Remember only prefixes we see.
+// Consume short codes from a local word, keeping at most 40 bits buffered.
+// The canonical decoder also handles the last bytes without reading past them.
 fn cached_symbol(r: *Reader, tree: *Tree, codes: *Codes) -> i64 {
-    if r.pos >= r.size { return symbol(r, tree) }
-    let pos = r.pos
-    let count = r.count
-    let bits = r.bits | (r.data[pos] as i64 << count)
-    let entry = &codes.entries[bits & 255]
+    if r.count < 9 {
+        if r.size - r.pos < 4 { return symbol(r, tree) }
+        let p = r.data + r.pos
+        let word = p[0] as i64 | (p[1] as i64 << 8) | (p[2] as i64 << 16) | (p[3] as i64 << 24)
+        r.bits = r.bits | (word << r.count)
+        r.count += 32
+        r.pos += 4
+    }
+    let entry = &codes.entries[r.bits & (codes.entries.len - 1)]
     if entry.width != 0 {
         let n = entry.width as i64
-        if n <= count {
-            // The byte we looked at may belong to the trailer.
-            r.count = count - n
-            r.bits = r.bits >> n
-        } else {
-            r.pos = pos + 1
-            r.count = count + 8 - n
-            r.bits = bits >> n
-        }
+        r.count -= n
+        r.bits = r.bits >> n
         return entry.value as i64
     }
+    let pos = r.pos
+    let count = r.count
     let value = symbol(r, tree)
     let width = 8 * (r.pos - pos) + count - r.count
-    if value >= 0 && width <= 8 {
+    if value >= 0 && width <= 9 {
         entry.value = value as u16
         entry.width = width as u8
     }
@@ -113,7 +112,14 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
         while true {
             let s = cached_symbol(&r, &lit, &codes)
             if s < 0 || s > 285 || r.failed { return -1 }
-            if s == 256 { break }
+            if s == 256 {
+                // A refill may include the next stored block or gzip trailer.
+                // Return its whole bytes and keep just the unaligned bits.
+                r.pos -= r.count / 8
+                r.count = r.count & 7
+                r.bits = r.bits & ((1 << r.count) - 1)
+                break
+            }
             if pos >= cap { return -1 }
             if s < 256 {
                 dst[pos] = s as u8
@@ -135,7 +141,21 @@ pub fn expand(data: *u8, size: i64, dst: *u8, cap: i64, window: i64, used: *i64)
             }
             if r.failed || length > cap - pos || back > pos || back > window { return -1 }
             let end = pos + length
-            while pos < end { dst[pos] = dst[pos - back]; pos += 1 }
+            if length < 64 {
+                while pos < end { dst[pos] = dst[pos - back]; pos += 1 }
+            } else {
+                // Double a short period until copy_bytes can use full words.
+                // Each step repeats only initialized bytes. Doubling a span
+                // below 32 always leaves room in a match of at least 64.
+                let start = pos - back
+                while pos - start < 32 {
+                    let span = pos - start
+                    copy_bytes(dst + pos, dst + start, span)
+                    pos += span
+                }
+                copy_bytes(dst + pos, dst + start, end - pos)
+                pos = end
+            }
         }
     }
     *used = r.pos

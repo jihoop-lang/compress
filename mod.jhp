@@ -1,4 +1,38 @@
+pub import "src/encode.jhp" { deflate, deflate_bound }
 import "src/deflate.jhp" { expand }
+
+// Build a byte table from the same two nibble steps used for short inputs.
+// Each successive row includes one more zero byte. Four independent lookups
+// then cover a full word, even when the input starts at an unaligned address.
+fn crc_words(data: *u8, size: i64, nibble: *[16]i64) -> i64 {
+    var table = zeroed([4][256]u32)
+    for i in 0..256 {
+        let v = (i >> 4) ^ (*nibble)[i & 15]
+        table[0][i] = ((v >> 4) ^ (*nibble)[v & 15]) as u32
+    }
+    for row in 1..4 {
+        for i in 0..256 {
+            let v = table[row - 1][i] as i64
+            table[row][i] = ((v >> 8) ^ table[0][v & 255] as i64) as u32
+        }
+    }
+    var value = 0xffffffff
+    var i = 0
+    while i <= size - 4 {
+        let p = data + i
+        let a = (value ^ p[0] as i64) & 255
+        let b = ((value >> 8) ^ p[1] as i64) & 255
+        let c = ((value >> 16) ^ p[2] as i64) & 255
+        let d = ((value >> 24) ^ p[3] as i64) & 255
+        value = (table[3][a] ^ table[2][b] ^ table[1][c] ^ table[0][d]) as i64
+        i += 4
+    }
+    while i < size {
+        value = (value >> 8) ^ table[0][(value ^ data[i] as i64) & 255] as i64
+        i += 1
+    }
+    value ^ 0xffffffff
+}
 
 pub fn crc32(data: *u8, size: i64) -> i64 {
     // Two four-bit steps avoid constructing a full table for every tiny chunk.
@@ -8,6 +42,7 @@ pub fn crc32(data: *u8, size: i64) -> i64 {
         0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c,
         0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c
     ]
+    if size >= 1024 { return crc_words(data, size, &table) }
     var value = 0xffffffff
     var i = 0
     while i < size {
@@ -37,6 +72,29 @@ pub fn inflate(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
     let n = expand(data, size, dst, cap, 32768, &used)
     if used != size { return -1 }
     n
+}
+
+pub fn zlib_bound(size: i64) -> i64 {
+    let n = deflate_bound(size)
+    if n < 0 || n > 0x7fffffffffffffff - 6 { return -1 }
+    n + 6
+}
+
+// RFC 1950, 32 KiB window, no dictionary. Leave room for the two-byte
+// header and the big-endian Adler-32 before writing the DEFLATE payload.
+pub fn zlib_encode(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
+    if dst == null || cap < 8 || zlib_bound(size) < 0 { return -1 }
+    let n = deflate(data, size, dst + 2, cap - 6)
+    if n < 0 { return -1 }
+    dst[0] = 0x78
+    dst[1] = 0x01
+    let sum = adler32(data, size)
+    let tail = dst + 2 + n
+    tail[0] = (sum >> 24) as u8
+    tail[1] = (sum >> 16) as u8
+    tail[2] = (sum >> 8) as u8
+    tail[3] = sum as u8
+    n + 6
 }
 
 pub fn zlib(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {

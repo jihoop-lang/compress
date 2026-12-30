@@ -1,0 +1,132 @@
+import "../mod.jhp" as codec
+import std.arena as mem
+import std.bytes { equal_bytes }
+import std.testing { expect, expect_equal }
+
+// Include exactly one final block and reject negative lengths or overflowing bounds.
+pub fn test_limits() {
+    expect_equal(codec.deflate_bound(0), 5)
+    expect_equal(codec.deflate_bound(65535), 65540)
+    expect_equal(codec.deflate_bound(65536), 65546)
+    expect_equal(codec.deflate_bound(131070), 131080)
+    expect_equal(codec.zlib_bound(268443648), 268464139)
+    expect_equal(codec.deflate_bound(-1), -1)
+    expect_equal(codec.zlib_bound(-1), -1)
+    expect_equal(codec.deflate_bound(9222668392360050842), 0x7fffffffffffffff)
+    expect_equal(codec.deflate_bound(9222668392360050843), -1)
+    expect_equal(codec.zlib_bound(9222668392360050836), 0x7fffffffffffffff)
+    expect_equal(codec.zlib_bound(9222668392360050837), -1)
+    var out = zeroed([64]u8)
+    let p = &out[0]
+    expect_equal(codec.deflate(null, 1, p, out.len), -1)
+    expect_equal(codec.deflate("x", -1, p, out.len), -1)
+    expect_equal(codec.deflate("x", 1, null, out.len), -1)
+    expect_equal(codec.deflate("x", 1, p, -1), -1)
+    expect_equal(codec.zlib_encode(null, 1, p, out.len), -1)
+    expect_equal(codec.zlib_encode("x", -1, p, out.len), -1)
+    expect_equal(codec.zlib_encode("x", 1, null, out.len), -1)
+    expect_equal(codec.zlib_encode("x", 1, p, 5), -1)
+}
+
+fn check(data: *u8, size: i64, bound: i64, encode: fn(*u8, i64, *u8, i64) -> i64,
+    decode: fn(*u8, i64, *u8, i64) -> i64) {
+    let a = mem.arena()
+    defer mem.release(a)
+    let buf = mem.alloc(a, bound + 2)
+    let p = buf + 1
+    buf[0] = 91
+    p[bound] = 92
+    let n = encode(data, size, p, bound)
+    expect(n > 0 && n <= bound)
+    expect(buf[0] == 91 && p[bound] == 92)
+    let raw = mem.alloc(a, size)
+    expect_equal(decode(p, n, raw, size), size)
+    expect(equal_bytes(raw, data, size))
+    p[n] = 93
+    expect_equal(encode(data, size, p, n), n)
+    expect(buf[0] == 91 && p[n] == 93)
+    p[n - 1] = 94
+    expect_equal(encode(data, size, p, n - 1), -1)
+    expect(buf[0] == 91 && p[n - 1] == 94 && p[n] == 93)
+}
+
+fn roundtrip(data: *u8, size: i64) {
+    check(data, size, codec.deflate_bound(size), codec.deflate, codec.inflate)
+    check(data, size, codec.zlib_bound(size), codec.zlib_encode, codec.zlib)
+}
+
+// Write standard fixed-code vectors into buffers smaller than the worst-case bound.
+pub fn test_fixed() {
+    var out = zeroed([13]u8)
+    let p = &out[0]
+    expect_equal(codec.deflate(null, 0, p, 2), 2)
+    expect(equal_bytes(p, "\x03\x00", 2))
+    expect_equal(codec.zlib_encode(null, 0, p, 8), 8)
+    expect(equal_bytes(p, "\x78\x01\x03\x00\x00\x00\x00\x01", 8))
+    expect_equal(codec.deflate("hello", 5, p, 7), 7)
+    expect(equal_bytes(p, "\xcb\x48\xcd\xc9\xc9\x07\x00", 7))
+    expect_equal(codec.zlib_encode("hello", 5, p, out.len), out.len)
+    expect(equal_bytes(p, "\x78\x01\xcb\x48\xcd\xc9\xc9\x07\x00\x06\x2c\x02\x15", out.len))
+}
+
+// A single nine-bit literal followed by a distance-one match exercises every length code.
+pub fn test_lengths() {
+    var data = zeroed([259]u8)
+    var restored = zeroed([259]u8)
+    var packed = zeroed([8]u8)
+    for i in 0..data.len { data[i] = 211 }
+    for length in 3..259 {
+        let n = codec.deflate(&data[0], length + 1, &packed[0], packed.len)
+        expect(n > 0 && n <= packed.len)
+        expect_equal(codec.inflate(&packed[0], n, &restored[0], length + 1), length + 1)
+        expect(equal_bytes(&data[0], &restored[0], length + 1))
+    }
+}
+
+fn period(data: *u8, back: i64) {
+    for i in 0..back { data[i] = if i < 256 { (i * 37 + 17) as u8 } else { 0u8 } }
+    for i in 0..258 { data[back + i] = data[i] }
+    roundtrip(data, back + 258)
+    if back == 32768 {
+        // The 256-byte prefix is still available exactly 32768 bytes later.
+        var tight = zeroed([512]u8)
+        expect(codec.deflate(data, back + 258, &tight[0], tight.len) > 0)
+    }
+}
+
+// Round-trip distances on both sides of each extra-bit boundary and the 32 KiB window.
+pub fn test_windows() {
+    let a = mem.arena()
+    defer mem.release(a)
+    let data = mem.alloc(a, 65537 + 258)
+    for back in [1, 2, 3, 4] { period(data, back) }
+    var step = 4
+    while step < 32768 {
+        let mid = step + step / 2
+        for back in [step + 1, mid, mid + 1, step * 2] { period(data, back) }
+        step *= 2
+    }
+    for back in [32769, 65535, 65536, 65537] { period(data, back) }
+}
+
+// Round-trip empty and binary data across 16-bit block boundaries with tight capacities.
+pub fn test_streams() {
+    roundtrip(null, 0)
+    roundtrip("hello", 5)
+    let a = mem.arena()
+    defer mem.release(a)
+    let data = mem.alloc(a, 131071)
+    var state = 1
+    for i in 0..131071 {
+        state = state * 48271 % 2147483647
+        data[i] = (state >> 16) as u8
+    }
+    for n in [1, 65534, 65535, 65536, 131070, 131071] { roundtrip(data, n) }
+    // Incompressible data uses a full stored block and a one-byte final block.
+    let cap = codec.deflate_bound(65536)
+    let encoded = mem.alloc(a, cap)
+    expect_equal(codec.deflate(data, 65536, encoded, cap), cap)
+    expect(equal_bytes(encoded, "\x00\xff\xff\x00\x00", 5))
+    expect(equal_bytes(encoded + 65540, "\x01\x01\x00\xfe\xff", 5))
+    expect_equal(encoded[65545], data[65535])
+}

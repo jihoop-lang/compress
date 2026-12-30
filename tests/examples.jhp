@@ -9,3 +9,11 @@ pub fn test_hello(ctx: *Context) {
     expect_equal(result.stdout, "hello")
     expect_equal(result.stderr, "")
 }
+
+// Encode repetitive text under a tight limit and write back the decoded bytes.
+pub fn test_roundtrip(ctx: *Context) {
+    let result = output(ctx, [example(ctx, "roundtrip")])
+    expect_equal(result.code, 0)
+    expect_equal(result.stdout, "Jihoop Jihoop Jihoop Jihoop\n")
+    expect_equal(result.stderr, "")
+}
