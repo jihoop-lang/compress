@@ -1,4 +1,4 @@
-# compress 0.1.3
+# compress 0.2.0
 
 [사용 설명서](https://jihoop-lang.github.io/compress/ko/) · [English](README.md) · [공개 API](mod.jhp) · [테스트 계획](tests/main.jhp)
 
