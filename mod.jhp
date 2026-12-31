@@ -1,5 +1,9 @@
 pub import "src/encode.jhp" { deflate, deflate_bound }
 import "src/deflate.jhp" { expand }
+import "checksum.jihoop" { nibble }
+
+// Constant evaluation derives all 16 entries from the checked CRC step.
+const CRC_NIBBLES: [16]i64 = [for i in 0..16 => nibble(i as u32) as i64]
 
 // Build a byte table from the same two nibble steps used for short inputs.
 // Each successive row includes one more zero byte. Four independent lookups
@@ -36,12 +40,7 @@ fn crc_words(data: *u8, size: i64, nibble: *[16]i64) -> i64 {
 
 pub fn crc32(data: *u8, size: i64) -> i64 {
     // Two four-bit steps avoid constructing a full table for every tiny chunk.
-    var table: [16]i64 = [
-        0x0, 0x1db71064, 0x3b6e20c8, 0x26d930ac,
-        0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
-        0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c,
-        0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c
-    ]
+    var table = CRC_NIBBLES
     if size >= 1024 { return crc_words(data, size, &table) }
     var value = 0xffffffff
     var i = 0

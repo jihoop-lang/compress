@@ -5,7 +5,7 @@
 Encode and decode raw DEFLATE and zlib, and decode gzip in Jihoop without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
-Use [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use [Jihoop 0.30.0](https://jihoop-lang.github.io/jihoop/#install) or later.
 Check the catalog with `jihoop tool search compress` and list this
 project's jobs with `jihoop ci --list`.
 
@@ -99,7 +99,11 @@ trees require format-specific validation.
 
 ## Checked checksums
 
-With Jihoop 0.30.0 or later, [checksum.jihoop](checksum.jihoop) accepts a
+[mod.jhp](mod.jhp) imports the checked `nibble` operation and evaluates
+all 16 entries of the CRC table at compile time. Both the short and long
+input paths start with that table.
+
+[checksum.jihoop](checksum.jihoop) accepts a
 scoped buffer or a checked window. The buffer carries its byte count.
 Both functions have the signature `(buf : &mut Bytes) : u32 ! State`.
 The compiler checks the loop bounds and excludes I/O and allocation

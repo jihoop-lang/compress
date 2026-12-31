@@ -1,6 +1,6 @@
 // Reflected CRC-32 from two four-bit updates per input byte. Combining
 // the four basis values avoids indexing a table with untrusted input.
-def nibble(x : u32) : u32 =
+pub def nibble(x : u32) : u32 =
     (x >> 4) ^
     ((0u32 - (x & 1)) & 0x1db71064) ^
     ((0u32 - ((x >> 1) & 1)) & 0x3b6e20c8) ^

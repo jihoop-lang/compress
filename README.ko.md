@@ -6,7 +6,7 @@
 디코딩합니다. gzip의 압축도 풀 수 있습니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
-[Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
+[Jihoop 0.30.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
 `jihoop tool search compress`로 카탈로그를 검색하고 `jihoop ci --list`로
 이 프로젝트의 CI 작업을 확인하세요.
 
@@ -98,7 +98,10 @@ let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
 
 ## 범위가 검사되는 체크섬
 
-Jihoop 0.30.0 이상에서는 [checksum.jihoop](checksum.jihoop)에 버퍼나
+[mod.jhp](mod.jhp)는 검사된 `nibble` 연산을 가져와 컴파일할 때 CRC 표의
+16개 항목을 모두 계산합니다. 짧은 입력과 긴 입력 모두 이 표를 이용합니다.
+
+[checksum.jihoop](checksum.jihoop)에 버퍼나
 버퍼의 일부 구간을 전달할 수 있습니다. 바이트 수는 버퍼에 들어 있습니다.
 두 함수의 시그니처는 `(buf : &mut Bytes) : u32 ! State`입니다.
 컴파일러가 반복 범위를 검사하고 체크섬 함수에서 입출력이나 할당을
