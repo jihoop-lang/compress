@@ -103,18 +103,23 @@ trees require format-specific validation.
 all 16 entries of the CRC table at compile time. Both the short and long
 input paths start with that table.
 
-[checksum.jihoop](checksum.jihoop) accepts a
-scoped buffer or a checked window. The buffer carries its byte count.
-Both functions have the signature `(buf : &mut Bytes) : u32 ! State`.
-The compiler checks the loop bounds and excludes I/O and allocation
-from the checksum functions. The [command](examples/checksum.jihoop)
-handles those effects and prints the same eight-digit checksums as the
-systems example.
+[checksum.jihoop](checksum.jihoop) accepts a read-only buffer or window.
+Both functions have the signature `(buf : &Bytes) : u32 ! State`. Pass
+`&data` to either one. The compiler rejects writes, I/O and allocation
+inside these functions. The [command](examples/checksum.jihoop) handles
+input and output.
+
+The zlib decoder, encoder and checked command share one Adler-32 loop.
+The systems entry reads a slice directly from the caller's buffer.
+The checked loop borrows successive 64 KiB windows without copying.
+Using two `u64` sums lets it reduce modulo 65521 once per window.
+The [range test](tests/checksum.jhp) compares the result with a separate
+byte-at-a-time reference on both sides of each window boundary.
 
 ```sh
 jihoop build checked_checksum --offline
 out/checked-checksum "hello world"
-jihoop test --offline -O3 checked
+jihoop test --offline -O3 checked checksum/adler_ranges
 ```
 
 The [window test](tests/window.jihoop) checks a binary payload starting
@@ -127,6 +132,32 @@ jihoop check --offline --cubical-proof out/crc.jcube checksum.jihoop
 jihoop check --offline --cubical-goals out/crc.jgoals checksum.jihoop
 jproof out/crc.jcube out/crc.jgoals
 ```
+
+### Measure Adler-32
+
+The [benchmark](bench/adler.jhp) builds three loops with one compiler.
+It compares the pointer loop from `4e6bfe3`, the [earlier checked
+loop](bench/adler_prior.jihoop) from `201bcb8` and the current public
+API. Each reads the same 8 MiB. The benchmark discards a warmup,
+rotates the first loop over 21 trials and checks that all sums agree.
+It prints median nanoseconds and a final checksum of `198488852`.
+
+```sh
+jihoop build --offline -O3 bench/adler.jhp -o out/adler
+out/adler
+```
+
+On a shared Linux x86-64 host with an AMD EPYC 9V74, three runs with
+Jihoop `9b08cdcd` and `taskset -c 1 out/adler` gave these median ranges.
+
+| Loop | Median for 8 MiB |
+| --- | --- |
+| Pointer | 9.40–12.92 ms |
+| Checked, 4 KiB | 29.86–31.35 ms |
+| Checked, 64 KiB | 9.22–10.79 ms |
+
+The pointer and current ranges overlap. CPU load and input size affect
+the results. This comparison isolates algorithm changes within one compiler.
 
 ## Check a change
 

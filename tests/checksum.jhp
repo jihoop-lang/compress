@@ -1,7 +1,8 @@
 import "../testing/examples.jhp" { example }
-import "../mod.jhp" { crc32 }
+import "../mod.jhp" { crc32, adler32 }
+import std.arena { alloc_slice }
 import std.task { Context, Output, output }
-import std.testing { expect_equal }
+import std.testing { expect_equal, fail }
 
 fn check(ctx: *Context, cmd: str, input: str, expected: str) {
     let result = output(ctx, [cmd, input])
@@ -32,6 +33,30 @@ pub fn test_crc_ranges() {
     expect_equal(crc32(p, 1027), 0x75001761)
     expect_equal(crc32(p, 4096), 0xd88a71a0)
     expect_equal(crc32(p, 4099), 0xf46df96e)
+}
+
+// Compare the unaligned, windowed implementation with the RFC 1950
+// recurrence reduced after every byte. All-ones input maximizes both sums.
+pub fn test_adler_ranges(ctx: *Context) {
+    expect_equal(adler32(null, 0), 1)
+    expect_equal(adler32(null, 1), -1)
+    let data = alloc_slice(u8, ctx.mem, 131074)
+    for ones in [true, false] {
+        for i in 0..data.len {
+            data[i] = if ones { 255u8 } else { (i * 97 + 55) as u8 }
+        }
+        for n in [0, 1, 2, 4095, 4096, 5552, 65535, 65536, 65537, 131071, 131072, 131073] {
+            if n < 0 || n >= data.len { fail("bad Adler-32 test length") }
+            let input = data[1..n + 1]
+            var a = 1
+            var b = 0
+            for byte in input {
+                a = (a + byte as i64) % 65521
+                b = (b + a) % 65521
+            }
+            expect_equal(adler32(input.data, n), (b << 16) | a)
+        }
+    }
 }
 
 fn usage(result: Output) {

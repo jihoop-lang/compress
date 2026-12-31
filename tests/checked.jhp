@@ -11,12 +11,14 @@ fn compare(ctx: *Context, reference: str, checked: str, input: str) {
     expect_command(ctx, [checked, input], 0, exact(want.stdout), exact(""))
 }
 
-// Match the systems command on both sides of each Adler reduction boundary.
+// Match the systems command on both sides of the 64 KiB reduction boundary.
 pub fn test_checksum(ctx: *Context) {
     let reference = example(ctx, "checksum")
     let checked = program(ctx, "examples/checksum.jihoop", format(ctx.mem, f"{ctx.tmp}/checked"))
     for text in ["", "123456789", "hello world", "한글"] { compare(ctx, reference, checked, str(text)) }
-    for size in [4095, 4096, 4097, 8193] { compare(ctx, reference, checked, repeat(ctx.mem, "z", size)) }
+    for size in [4095, 4096, 4097, 8193, 65535, 65536, 65537] {
+        compare(ctx, reference, checked, repeat(ctx.mem, "z", size))
+    }
     expect_command(ctx, [checked], 2, exact(""), exact("usage: checksum TEXT\n"))
     expect_command(ctx, [checked, "two", "words"], 2, exact(""), exact("usage: checksum TEXT\n"))
 }

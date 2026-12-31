@@ -7,7 +7,7 @@ def main() : Unit ! {State, Alloc, IO} {
             let ok = putByte(data, i, byte)
         }
         with payload = window(data, 1, 4100) {
-            let result = crc32(&mut payload)
+            let result = crc32(&payload)
             println(result == 0xf46df96eu32)
         } else { exit(1u8) }
     } else { exit(2u8) }

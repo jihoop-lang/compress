@@ -19,8 +19,8 @@ def main() : Unit ! {Alloc, State, IO} {
     if lengthList(args) == 1 {
         with data = bytes(valueOr(headList(args), "")) {
             let n = byteCount(data)
-            let crc = crc32(&mut data)
-            let adler = adler32(&mut data)
+            let crc = crc32(&data)
+            let adler = adler32(&data)
             print("Bytes ")
             println(n)
             show("CRC-32", crc)
