@@ -96,6 +96,32 @@ let n = compress.zlib_encode("hello", 5, &encoded[0], encoded.len)
 확인하세요. Tree를 쓰는 동안 심벌 버퍼를 유지하고 build의 성공 여부를
 확인하세요. 빈 트리와 1비트 트리는 각 형식의 규칙에 따라 검사해야 합니다.
 
+## 범위가 검사되는 체크섬
+
+Jihoop 0.30.0 이상에서는 [checksum.jihoop](checksum.jihoop)에 버퍼나
+버퍼의 일부 구간을 전달할 수 있습니다. 바이트 수는 버퍼에 들어 있습니다.
+두 함수의 시그니처는 `(buf : &mut Bytes) : u32 ! State`입니다.
+컴파일러가 반복 범위를 검사하고 체크섬 함수에서 입출력이나 할당을
+사용하면 오류를 냅니다. 입출력과 할당은 [명령](examples/checksum.jihoop)이
+맡습니다. 출력은 기존 예제와 같은 8자리 16진수입니다.
+
+```sh
+jihoop build checked_checksum --offline
+out/checked-checksum "hello world"
+jihoop test --offline -O3 checked
+```
+
+[구간 테스트](tests/window.jihoop)는 두 번째 바이트부터 시작하는 이진
+데이터를 복사 없이 검사합니다. `nibbleMatches`는 모든 32비트 입력에서
+CRC를 네 비트씩 갱신한 결과가 한 비트씩 네 번 갱신한 결과와 같음을
+증명합니다. 빌드한 뒤 아래 명령으로 이 명제를 별도로 검증할 수 있습니다.
+
+```sh
+jihoop check --offline --cubical-proof out/crc.jcube checksum.jihoop
+jihoop check --offline --cubical-goals out/crc.jgoals checksum.jihoop
+jproof out/crc.jcube out/crc.jgoals
+```
+
 ## 변경 사항 확인
 
 리눅스 x86-64와 AArch64, Apple Silicon을 쓰는 macOS, Windows x64에서

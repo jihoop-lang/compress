@@ -1,0 +1,37 @@
+// Reflected CRC-32 from two four-bit updates per input byte. Combining
+// the four basis values avoids indexing a table with untrusted input.
+def nibble(x : u32) : u32 =
+    (x >> 4) ^
+    ((0u32 - (x & 1)) & 0x1db71064) ^
+    ((0u32 - ((x >> 1) & 1)) & 0x3b6e20c8) ^
+    ((0u32 - ((x >> 2) & 1)) & 0x76dc4190) ^
+    ((0u32 - ((x >> 3) & 1)) & 0xedb88320)
+
+pub def crc32(buf : &mut Bytes) : u32 ! State {
+    var crc : u32 = 0xffffffff
+    for byte in buf {
+        crc = nibble(nibble(crc ^ (byte as u32)))
+    }
+    crc ^ 0xffffffff
+}
+
+// Reduce every 4096 bytes. Starting below 65521, the second sum stays
+// below 65521 * 4097 + 255 * 4096 * 4097 / 2, which fits in u32.
+pub def adler32(buf : &mut Bytes) : u32 ! State {
+    var a : u32 = 1
+    var b : u32 = 0
+    for i, byte in buf {
+        a += byte as u32
+        b += a
+        if (i & 4095) == 4095 {
+            a = a % 65521
+            b = b % 65521
+        }
+    }
+    ((b % 65521) << 16) | (a % 65521)
+}
+
+// Check the four-bit update against four single steps for every u32.
+def step(x : u32) : u32 = (x >> 1) ^ ((0u32 - (x & 1)) & 0xedb88320)
+
+pub def nibbleMatches(x : u32) : nibble(x) ≡ step(step(step(step(x)))) by bv_decide

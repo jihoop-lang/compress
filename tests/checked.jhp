@@ -1,0 +1,38 @@
+import "../testing/examples.jhp" { example }
+import std.build { Context, program }
+import std.task { output }
+import std.testing { expect_command, exact, expect_equal, expect_image }
+import std.text { repeat }
+
+fn compare(ctx: *Context, reference: str, checked: str, input: str) {
+    let want = output(ctx, [reference, input])
+    expect_equal(want.code, 0)
+    expect_equal(want.stderr, "")
+    expect_command(ctx, [checked, input], 0, exact(want.stdout), exact(""))
+}
+
+// Match the systems command on both sides of each Adler reduction boundary.
+pub fn test_checksum(ctx: *Context) {
+    let reference = example(ctx, "checksum")
+    let checked = program(ctx, "examples/checksum.jihoop", format(ctx.mem, f"{ctx.tmp}/checked"))
+    for text in ["", "123456789", "hello world", "한글"] { compare(ctx, reference, checked, str(text)) }
+    for size in [4095, 4096, 4097, 8193] { compare(ctx, reference, checked, repeat(ctx.mem, "z", size)) }
+    expect_command(ctx, [checked], 2, exact(""), exact("usage: checksum TEXT\n"))
+    expect_command(ctx, [checked, "two", "words"], 2, exact(""), exact("usage: checksum TEXT\n"))
+}
+
+// Reproduce the unaligned 4099-byte reference vector including embedded NULs.
+pub fn test_window(ctx: *Context) {
+    let bin = program(ctx, "tests/window.jihoop", format(ctx.mem, f"{ctx.tmp}/window"))
+    expect_command(ctx, [bin], 0, exact("true\n"), exact(""))
+}
+
+// Check all supported hosted targets including the JX64 command.
+pub fn test_targets(ctx: *Context) {
+    var cross = *ctx
+    for target in ["x86_64-linux", "aarch64-linux", "aarch64-macos", "x86_64-windows", "wasm32-wasi", "jihoox"] {
+        cross.target = str(target)
+        let stem = format(ctx.mem, f"{ctx.tmp}/checked-{target}")
+        expect_image(program(&cross, "examples/checksum.jihoop", stem), cross.target)
+    }
+}

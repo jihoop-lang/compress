@@ -97,6 +97,33 @@ after reading fields of 0–32 bits. Keep the symbol storage alive while
 using a Tree. Check build before reading symbols. Empty and single-bit
 trees require format-specific validation.
 
+## Checked checksums
+
+With Jihoop 0.30.0 or later, [checksum.jihoop](checksum.jihoop) accepts a
+scoped buffer or a checked window. The buffer carries its byte count.
+Both functions have the signature `(buf : &mut Bytes) : u32 ! State`.
+The compiler checks the loop bounds and excludes I/O and allocation
+from the checksum functions. The [command](examples/checksum.jihoop)
+handles those effects and prints the same eight-digit checksums as the
+systems example.
+
+```sh
+jihoop build checked_checksum --offline
+out/checked-checksum "hello world"
+jihoop test --offline -O3 checked
+```
+
+The [window test](tests/window.jihoop) checks a binary payload starting
+at byte one without copying it. The `nibbleMatches` proof checks the CRC
+update against four single-bit steps for every 32-bit input. To replay
+that statement independently, run these commands after the build.
+
+```sh
+jihoop check --offline --cubical-proof out/crc.jcube checksum.jihoop
+jihoop check --offline --cubical-goals out/crc.jgoals checksum.jihoop
+jproof out/crc.jcube out/crc.jgoals
+```
+
 ## Check a change
 
 Run `jihoop run examples/hello.jhp` in this checkout to print `hello` on Linux x86-64 or
