@@ -1,9 +1,5 @@
 pub import "src/encode.jhp" { deflate, deflate_bound }
 import "src/deflate.jhp" { expand }
-import "checksum.jihoop" as checksum
-
-// Constant evaluation derives all 16 entries from the checked CRC step.
-const CRC_NIBBLES: [16]i64 = [for i in 0..16 => checksum.nibble(i as u32) as i64]
 
 // Build a byte table from the same two nibble steps used for short inputs.
 // Each successive row includes one more zero byte. Four independent lookups
@@ -40,7 +36,12 @@ fn crc_words(data: *u8, size: i64, nibble: *[16]i64) -> i64 {
 
 pub fn crc32(data: *u8, size: i64) -> i64 {
     // Two four-bit steps avoid constructing a full table for every tiny chunk.
-    var table = CRC_NIBBLES
+    var table: [16]i64 = [
+        0x0, 0x1db71064, 0x3b6e20c8, 0x26d930ac,
+        0x76dc4190, 0x6b6b51f4, 0x4db26158, 0x5005713c,
+        0xedb88320, 0xf00f9344, 0xd6d6a3e8, 0xcb61b38c,
+        0x9b64c2b0, 0x86d3d2d4, 0xa00ae278, 0xbdbdf21c
+    ]
     if size >= 1024 { return crc_words(data, size, &table) }
     var value = 0xffffffff
     var i = 0
@@ -54,9 +55,16 @@ pub fn crc32(data: *u8, size: i64) -> i64 {
 }
 
 pub fn adler32(data: *u8, size: i64) -> i64 {
-    if size <= 0 { return 1 }
-    if data == null || (size_of(*u8) == 4 && size > 4294967295) { return -1 }
-    checksum.adler32(slice_from(data, size)) as i64
+    var a = 1
+    var b = 0
+    var i = 0
+    while i < size {
+        let end = if size - i > 5552 { i + 5552 } else { size }
+        while i < end { a += data[i] as i64; b += a; i += 1 }
+        a = a % 65521
+        b = b % 65521
+    }
+    (b << 16) | a
 }
 
 pub fn inflate(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
@@ -94,7 +102,7 @@ pub fn zlib(data: *u8, size: i64, dst: *u8, cap: i64) -> i64 {
     let cmf = data[0] as i64
     let flags = data[1] as i64
     if (cmf & 15) != 8 || cmf > 120 || (flags & 32) != 0 ||
-        (256 * cmf + flags) % 31 != 0 { return -1 }
+       (256 * cmf + flags) % 31 != 0 { return -1 }
     var used = 0
     let n = expand(data + 2, size - 6, dst, cap, 256 << (cmf >> 4), &used)
     if n < 0 || used != size - 6 { return -1 }

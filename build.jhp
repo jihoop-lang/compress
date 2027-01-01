@@ -14,8 +14,3 @@ pub fn checksum(ctx: *Context) {
 pub fn roundtrip(ctx: *Context) {
     program(ctx, "examples/roundtrip.jhp", "out/roundtrip");
 }
-
-// Build the checked implementation with scoped byte buffers.
-pub fn checked_checksum(ctx: *Context) {
-    program(ctx, "examples/checksum.jihoop", "out/checked-checksum");
-}
