@@ -5,7 +5,7 @@
 Encode and decode raw DEFLATE and zlib, and decode gzip in Jihoop without
 a system library. The package also supplies CRC-32 and Adler-32 checksums.
 
-Use [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use [Jihoop main](https://github.com/jihoop-lang/jihoop/tree/main).
 Check the catalog with `jihoop tool search compress` and list this
 project's jobs with `jihoop ci --list`.
 
@@ -33,10 +33,9 @@ jihoop tool remove checksum
 
 ## Add to a project
 
-Run `jihoop add compress` beside `project.jhp` to lock a commit from `main`.
+Run `jihoop add compress` beside `project.jhp` to follow `main`.
 The full command is `jihoop add compress git https://github.com/jihoop-lang/compress.git branch main`.
-Commit `project.jhp` and `jihoop.lock` together so each build uses the same
-revision with compile-time bounds checks.
+Commit `project.jhp`. Run `jihoop fetch` to refresh the cached branch.
 
 ## Decode a stream
 

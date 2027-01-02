@@ -6,7 +6,7 @@
 디코딩합니다. gzip의 압축도 풀 수 있습니다.
 CRC-32와 Adler-32 체크섬도 계산합니다.
 
-[Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) 이상을 사용하세요.
+[Jihoop main](https://github.com/jihoop-lang/jihoop/tree/main)을 사용하세요.
 `jihoop tool search compress`로 카탈로그를 검색하고 `jihoop ci --list`로
 이 프로젝트의 CI 작업을 확인하세요.
 
@@ -34,10 +34,9 @@ jihoop tool remove checksum
 
 ## 프로젝트에 추가하기
 
-`project.jhp` 옆에서 `jihoop add compress`를 실행하면 `main`의 커밋을 고정합니다.
+`project.jhp` 옆에서 `jihoop add compress`를 실행하면 `main` 브랜치를 사용합니다.
 전체 명령은 `jihoop add compress git https://github.com/jihoop-lang/compress.git branch main`입니다.
-컴파일 시점에 범위를 검사하는 같은 리비전으로 빌드할 수 있도록
-`project.jhp`와 `jihoop.lock`을 함께 커밋하세요.
+`project.jhp`를 커밋하세요. `jihoop fetch`로 `main`을 갱신할 수 있습니다.
 
 ## 스트림 풀기
 

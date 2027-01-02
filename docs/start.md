@@ -1,6 +1,6 @@
 # Decode a seven-byte stream
 
-Use Git and [Jihoop 0.26.0](https://jihoop-lang.github.io/jihoop/#install) or later.
+Use Git and [Jihoop main](https://github.com/jihoop-lang/jihoop/tree/main).
 Run these commands beside `project.jhp` in a fresh project.
 
 ```sh
@@ -8,7 +8,7 @@ jihoop tool search compress
 jihoop add compress
 ```
 
-This locks a commit from `main`. Commit `project.jhp` and `jihoop.lock` together.
+Commit `project.jhp`. Run `jihoop fetch` to refresh `main`.
 Save the program below as the package entry point.
 
 ```jihoop
